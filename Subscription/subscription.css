@@ -1118,6 +1118,14 @@ body.sub-gift-modal-open { overflow: hidden; }
     line-height: 1.6;
     color: #94a3b8;
 }
+.sub-foot a {
+    color: #be123c;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+    overflow-wrap: anywhere;
+}
+.sub-foot a:hover { color: #9f1239; }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 900px) {
