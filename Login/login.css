@@ -128,3 +128,26 @@
 .password-toggle-btn[aria-pressed="true"] .icon-eye-off {
     display: block;
 }
+
+/* ---------- Support contact note ---------- */
+.auth-support-note {
+    margin: 0;
+    text-align: center;
+    font-size: 0.74rem;
+    line-height: 1.6;
+    color: #94a3b8;
+}
+.auth-support-note a {
+    color: #fda4af;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: rgba(253, 164, 175, 0.6);
+    text-underline-offset: 0.18em;
+    overflow-wrap: anywhere;
+}
+.auth-support-note a:hover { color: #ffffff; }
+.auth-support-note a:focus-visible {
+    outline: 2px solid rgba(253, 164, 175, 0.8);
+    outline-offset: 2px;
+    border-radius: 3px;
+}
