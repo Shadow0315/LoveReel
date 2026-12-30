@@ -17,7 +17,8 @@
         dashboard: document.getElementById('adminDashboard'),
         toast: document.getElementById('adminToast'),
         statPending: document.getElementById('adminStatPending'),
-        statSubs: document.getElementById('adminStatSubs'),
+        statSubsPurchased: document.getElementById('adminStatSubsPurchased'),
+        statSubsGift: document.getElementById('adminStatSubsGift'),
         statGifts: document.getElementById('adminStatGifts'),
         statBuyers: document.getElementById('adminStatBuyers'),
         statKeepsakes: document.getElementById('adminStatKeepsakes'),
@@ -65,9 +66,14 @@
         giftSummary: document.getElementById('adminGiftSummary'),
         subSummary: document.getElementById('adminSubSummary'),
         subError: document.getElementById('adminSubError'),
-        subEmpty: document.getElementById('adminSubEmpty'),
-        subTableWrap: document.getElementById('adminSubTableWrap'),
-        subList: document.getElementById('adminSubList')
+        subPurchasedEmpty: document.getElementById('adminSubPurchasedEmpty'),
+        subPurchasedWrap: document.getElementById('adminSubPurchasedWrap'),
+        subPurchasedList: document.getElementById('adminSubPurchasedList'),
+        subPurchasedCount: document.getElementById('adminSubPurchasedCount'),
+        subGiftEmpty: document.getElementById('adminSubGiftEmpty'),
+        subGiftWrap: document.getElementById('adminSubGiftWrap'),
+        subGiftList: document.getElementById('adminSubGiftList'),
+        subGiftCount: document.getElementById('adminSubGiftCount')
     };
 
     if (!el.loginForm) return;
@@ -506,11 +512,27 @@
             + `</tr>`;
     }
 
+    function isGiftSubscription(sub) {
+        return String((sub && sub.provider) || '').toLowerCase() === 'gift';
+    }
+
+    function renderSubscriptionGroup(list, listEl, emptyEl, wrapEl, countEl) {
+        if (countEl) countEl.textContent = String(list.length);
+        if (listEl) listEl.innerHTML = list.map(renderSubscriptionRow).join('');
+        if (emptyEl) emptyEl.classList.toggle('hidden', list.length > 0);
+        if (wrapEl) wrapEl.classList.toggle('hidden', list.length === 0);
+    }
+
     function renderSubscriptions() {
+        const purchased = subscriptions.filter((s) => s && !isGiftSubscription(s));
+        const gifts = subscriptions.filter((s) => s && isGiftSubscription(s));
         const active = subscriptions.filter((s) => s && s.state === 'active').length;
+        const activePurchased = purchased.filter((s) => s.state === 'active').length;
+        const activeGifts = gifts.filter((s) => s.state === 'active').length;
         const expired = subscriptions.filter((s) => s && s.state === 'expired').length;
         const removed = subscriptions.filter((s) => s && s.state === 'removed').length;
-        if (el.statSubs) el.statSubs.textContent = String(active);
+        if (el.statSubsPurchased) el.statSubsPurchased.textContent = String(activePurchased);
+        if (el.statSubsGift) el.statSubsGift.textContent = String(activeGifts);
         if (el.subSummary) {
             el.subSummary.classList.remove('admin-pill--muted', 'admin-pill--pending', 'admin-pill--ok');
             if (!subscriptions.length) {
@@ -521,9 +543,8 @@
                 el.subSummary.textContent = `${active} active · ${expired} expired${removed ? ` · ${removed} removed` : ''}`;
             }
         }
-        if (el.subList) el.subList.innerHTML = subscriptions.map(renderSubscriptionRow).join('');
-        if (el.subEmpty) el.subEmpty.classList.toggle('hidden', subscriptions.length > 0);
-        if (el.subTableWrap) el.subTableWrap.classList.toggle('hidden', subscriptions.length === 0);
+        renderSubscriptionGroup(purchased, el.subPurchasedList, el.subPurchasedEmpty, el.subPurchasedWrap, el.subPurchasedCount);
+        renderSubscriptionGroup(gifts, el.subGiftList, el.subGiftEmpty, el.subGiftWrap, el.subGiftCount);
     }
 
     async function loadSubscriptions({ silent = false } = {}) {
@@ -707,7 +728,8 @@
         el.toast.classList.add('hidden');
         renderEmailStatus(null);
         renderOrders();
-        if (el.statSubs) el.statSubs.textContent = '—';
+        if (el.statSubsPurchased) el.statSubsPurchased.textContent = '—';
+        if (el.statSubsGift) el.statSubsGift.textContent = '—';
         if (el.statGifts) el.statGifts.textContent = '—';
         resetSummary();
         applyWallet(null);
