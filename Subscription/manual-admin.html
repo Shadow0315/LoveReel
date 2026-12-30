@@ -89,6 +89,14 @@
                 </div>
 
                 <div class="admin-stats">
+                    <a class="admin-stat admin-stat--wide" href="#adminHistoryCard">
+                        <span class="admin-stat-icon admin-stat-icon--rose" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h18v10H3z"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>
+                        </span>
+                        <span class="admin-stat-label">Total amount collected</span>
+                        <strong class="admin-stat-value"><span id="adminStatAmountPhp">—</span><span class="admin-stat-plus">+</span><span id="adminStatAmountUsd">—</span></strong>
+                        <span class="admin-stat-meta" id="adminStatAmountCombined">Combined total: —</span>
+                    </a>
                     <a class="admin-stat" href="#adminSubCard">
                         <span class="admin-stat-icon admin-stat-icon--indigo" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3"/><path d="M4 19a5 5 0 0 1 10 0"/><path d="M16 11a3 3 0 1 0 0-6"/><path d="M17 19a5 5 0 0 0-3-4.6"/></svg>
@@ -105,14 +113,6 @@
                         <strong class="admin-stat-value" id="adminStatKeepsakes">—</strong>
                         <span class="admin-stat-meta"><span id="adminStatPurchases">—</span> paid purchases</span>
                     </a>
-                    <a class="admin-stat admin-stat--wide" href="#adminHistoryCard">
-                        <span class="admin-stat-icon admin-stat-icon--rose" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h18v10H3z"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>
-                        </span>
-                        <span class="admin-stat-label">Total amount collected</span>
-                        <strong class="admin-stat-value"><span id="adminStatAmountPhp">—</span><span class="admin-stat-plus">+</span><span id="adminStatAmountUsd">—</span></strong>
-                        <span class="admin-stat-meta" id="adminStatAmountCombined">Combined total: —</span>
-                    </a>
                     <a class="admin-stat" href="#adminPendingCard">
                         <span class="admin-stat-icon admin-stat-icon--rose" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/></svg>
@@ -125,9 +125,17 @@
                         <span class="admin-stat-icon admin-stat-icon--indigo" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3"/><path d="M4 19a5 5 0 0 1 10 0"/><path d="M16 11a3 3 0 1 0 0-6"/><path d="M17 19a5 5 0 0 0-3-4.6"/></svg>
                         </span>
-                        <span class="admin-stat-label">Active subscriptions</span>
-                        <strong class="admin-stat-value" id="adminStatSubs">—</strong>
-                        <span class="admin-stat-meta">Keepsake access</span>
+                        <span class="admin-stat-label">Active purchases</span>
+                        <strong class="admin-stat-value" id="adminStatSubsPurchased">—</strong>
+                        <span class="admin-stat-meta">Paid or manual access</span>
+                    </a>
+                    <a class="admin-stat" href="#adminSubCard">
+                        <span class="admin-stat-icon admin-stat-icon--amber" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M12 8v12"/><path d="M3 12h18"/><path d="M12 8c-2.5 0-4-1.2-4-2.8C8 4 9 3 10.4 3 12.4 3 12 8 12 8Z"/><path d="M12 8c2.5 0 4-1.2 4-2.8C16 4 15 3 13.6 3 11.6 3 12 8 12 8Z"/></svg>
+                        </span>
+                        <span class="admin-stat-label">Active gift codes</span>
+                        <strong class="admin-stat-value" id="adminStatSubsGift">—</strong>
+                        <span class="admin-stat-meta">Redeemed gift access</span>
                     </a>
                     <a class="admin-stat" href="#adminGiftCard">
                         <span class="admin-stat-icon admin-stat-icon--amber" aria-hidden="true">
@@ -163,27 +171,56 @@
                     <div class="admin-section-head">
                         <div>
                             <h2>Subscriptions</h2>
-                            <p>Every keepsake subscription record — active, expired, and manually removed. Give access, renew, or remove access manually as a backup.</p>
+                            <p>Every keepsake subscription record — active, expired, and manually removed — split into purchased access and gift-code access. Give access, renew, or remove access manually as a backup.</p>
                         </div>
                         <span id="adminSubSummary" class="admin-pill admin-pill--muted">—</span>
                     </div>
                     <p id="adminSubError" class="admin-alert admin-alert--error hidden" role="alert"></p>
-                    <p id="adminSubEmpty" class="admin-empty">No subscription records yet.</p>
-                    <div id="adminSubTableWrap" class="admin-sub-table-wrap hidden">
-                        <table class="admin-sub-table">
-                            <thead>
-                                <tr>
-                                    <th scope="col">User</th>
-                                    <th scope="col">Keepsake</th>
-                                    <th scope="col">Plan &amp; status</th>
-                                    <th scope="col">Access until</th>
-                                    <th scope="col">Source</th>
-                                    <th scope="col">Updated</th>
-                                    <th scope="col">Manual controls</th>
-                                </tr>
-                            </thead>
-                            <tbody id="adminSubList"></tbody>
-                        </table>
+                    <div class="admin-sub-group" id="adminSubPurchasedGroup">
+                        <div class="admin-sub-group-head">
+                            <h3>Purchased subscriptions</h3>
+                            <span id="adminSubPurchasedCount" class="admin-count">0</span>
+                        </div>
+                        <p id="adminSubPurchasedEmpty" class="admin-empty">No purchased subscriptions yet.</p>
+                        <div id="adminSubPurchasedWrap" class="admin-sub-table-wrap hidden">
+                            <table class="admin-sub-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">User</th>
+                                        <th scope="col">Keepsake</th>
+                                        <th scope="col">Plan &amp; status</th>
+                                        <th scope="col">Access until</th>
+                                        <th scope="col">Source</th>
+                                        <th scope="col">Updated</th>
+                                        <th scope="col">Manual controls</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adminSubPurchasedList"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="admin-sub-group" id="adminSubGiftGroup">
+                        <div class="admin-sub-group-head">
+                            <h3>Gift code subscriptions</h3>
+                            <span id="adminSubGiftCount" class="admin-count">0</span>
+                        </div>
+                        <p id="adminSubGiftEmpty" class="admin-empty">No gift code subscriptions yet.</p>
+                        <div id="adminSubGiftWrap" class="admin-sub-table-wrap hidden">
+                            <table class="admin-sub-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">User</th>
+                                        <th scope="col">Keepsake</th>
+                                        <th scope="col">Plan &amp; status</th>
+                                        <th scope="col">Access until</th>
+                                        <th scope="col">Source</th>
+                                        <th scope="col">Updated</th>
+                                        <th scope="col">Manual controls</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adminSubGiftList"></tbody>
+                            </table>
+                        </div>
                     </div>
                 </section>
 
