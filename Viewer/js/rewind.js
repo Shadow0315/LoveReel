@@ -88,8 +88,8 @@ document.addEventListener('DOMContentLoaded', () => {
     coupleNames: 'Partner 1 & Partner 2',
     introQuote: 'Every moment together is a story worth keeping.',
     slideshowQuotes: [
-      { date: 'MOMENT 01', quote: 'Some encounters change our lives forever...' },
-      { date: 'MOMENT 02', quote: 'Every season feels brighter side by side.' },
+      { date: 'MOMENT 01', quote: 'It started with a hello I never saw coming.' },
+      { date: 'MOMENT 02', quote: 'The ordinary days turned into my favorite memories.' },
       { date: 'ALWAYS', quote: 'Still a favorite chapter, every single day.' }
     ],
     startDate: '',
@@ -1857,10 +1857,14 @@ document.addEventListener('DOMContentLoaded', () => {
       ? state.slideshowQuotes
       : DEFAULT_CONFIG.slideshowQuotes;
 
-    if (dateLabelEl) dateLabelEl.textContent = (sequenceQuotes[0]?.date || stats.formattedDate || (isGroup ? 'OUR SQUAD' : (isFriend ? 'OUR FRIENDSHIP' : 'OUR STORY'))).toUpperCase();
+    if (dateLabelEl) dateLabelEl.textContent = (stats.formattedDate || sequenceQuotes[0]?.date || (isGroup ? 'OUR SQUAD' : (isFriend ? 'OUR FRIENDSHIP' : 'OUR STORY'))).toUpperCase();
+    const gateNamesEl = document.getElementById('gateNames');
+    if (gateNamesEl) gateNamesEl.textContent = (isGroup ? (state.groupName || 'Our Squad') : (state.coupleNames || (isFriend ? 'Our Friendship' : 'Our Love Keepsake')));
+    const gateMetaNoteEl = document.getElementById('gateMetaNote');
+    if (gateMetaNoteEl) gateMetaNoteEl.textContent = isGroup ? 'Squad card' : (isFriend ? 'Friendship keepsake' : 'Love keepsake');
     const gateLabelEl = gateEl ? gateEl.querySelector('.rw-gate-label') : null;
-    if (gateLabelEl) gateLabelEl.textContent = isGroup ? 'START SQUAD CARD' : (isFriend ? 'START FRIENDSHIP CARD' : 'START KEEPSAKE');
-    if (playBtn) playBtn.setAttribute('aria-label', isGroup ? 'Start Squad Card' : (isFriend ? 'Start Friendship Card' : 'Start Keepsake'));
+    if (gateLabelEl) gateLabelEl.textContent = isGroup ? 'Open squad card' : (isFriend ? 'Open friendship card' : 'Open the keepsake');
+    if (playBtn) playBtn.setAttribute('aria-label', isGroup ? 'Play the squad card' : (isFriend ? 'Play the friendship card' : 'Play the keepsake'));
 
     let quoteIndex = 0;
     let quoteTimer = null;
