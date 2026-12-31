@@ -2,7 +2,7 @@
     const PENDING_CHECKOUT_KEY = 'loverel_pending_checkout_v1';
     const POLL_ATTEMPTS = 8;
     const POLL_DELAY_MS = 2500;
-    const PLAN_ORDER = ['semiannual', 'yearly', 'lifetime'];
+    const PLAN_ORDER = ['yearly', 'lifetime'];
     const DEFAULT_PLANS = PLAN_ORDER.map((id) => {
         const meta = getKeepsakePlanMeta(id);
         return {
@@ -241,10 +241,12 @@
         const id = String(keepsakeId || selectedKeepsakeId || '').trim();
         if (!/^[A-Za-z0-9_-]{4,40}$/.test(id)) return false;
         if (embedded) {
+            markReviewPromptPending();
             clearCheckoutOrigin();
             return notifyParentUnlocked(id, message);
         }
         if (!hasCheckoutOrigin(id)) return false;
+        markReviewPromptPending();
         clearCheckoutOrigin();
         setTimeout(() => {
             window.location.href = `../Studio/?preview=1&fromCheckout=1&keepsake=${encodeURIComponent(id)}`;
@@ -532,7 +534,7 @@
 
     function getSelectedPlan(catalog) {
         const list = catalog || getPlanCatalog();
-        return list.find((plan) => plan.id === selectedDuration) || list[1] || list[0];
+        return list.find((plan) => plan.id === selectedDuration) || list[0];
     }
 
     function describeCheckoutError(code, res) {
