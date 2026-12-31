@@ -5799,3 +5799,359 @@ html.lr-paywall-locked body {
   .rewind-music-cover-bars span { animation: none; }
 }
 
+/* ============================================================
+   Entry gate — LoveReel "keepsake card"
+   ============================================================ */
+#startRewindGate {
+  --rw-gate-card-bg: linear-gradient(165deg, rgba(36, 21, 46, 0.78) 0%, rgba(11, 8, 18, 0.74) 100%);
+  --rw-gate-card-border: rgba(255, 255, 255, 0.14);
+  --rw-gate-card-shadow: 0 34px 90px -30px rgba(244, 63, 94, 0.55), 0 24px 60px -28px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --rw-gate-card-ink: #fff7f8;
+  --rw-gate-name-bg: linear-gradient(120deg, #ffffff 0%, #ffe4e6 48%, #fcd9b6 100%);
+  --rw-gate-name-fill: transparent;
+  --rw-gate-name-shadow: rgba(244, 63, 94, 0.28);
+  --rw-gate-sub: rgba(255, 228, 230, 0.8);
+  --rw-gate-soft: rgba(255, 228, 230, 0.6);
+  --rw-gate-rule: rgba(255, 255, 255, 0.34);
+  --rw-gate-rule-ink: rgba(253, 200, 208, 0.85);
+  --rw-gate-brand-bg: rgba(255, 255, 255, 0.06);
+  --rw-gate-brand-border: rgba(255, 255, 255, 0.14);
+  --rw-gate-brand-ink: rgba(255, 241, 242, 0.86);
+  --rw-gate-brand-accent: rgba(253, 164, 175, 0.92);
+}
+body[data-rw-theme="polaroid"] #startRewindGate {
+  --rw-gate-card-bg: linear-gradient(170deg, rgba(255, 252, 246, 0.92) 0%, rgba(255, 244, 230, 0.8) 100%);
+  --rw-gate-card-border: rgba(190, 24, 93, 0.16);
+  --rw-gate-card-shadow: 0 30px 80px -34px rgba(190, 24, 93, 0.32), 0 18px 44px -26px rgba(120, 70, 45, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --rw-gate-card-ink: #7c2d3a;
+  --rw-gate-name-bg: none;
+  --rw-gate-name-fill: currentColor;
+  --rw-gate-name-shadow: rgba(190, 24, 93, 0.18);
+  --rw-gate-sub: rgba(120, 70, 45, 0.84);
+  --rw-gate-soft: rgba(120, 70, 45, 0.66);
+  --rw-gate-rule: rgba(190, 24, 93, 0.3);
+  --rw-gate-rule-ink: rgba(190, 24, 93, 0.7);
+  --rw-gate-brand-bg: rgba(255, 255, 255, 0.75);
+  --rw-gate-brand-border: rgba(190, 24, 93, 0.16);
+  --rw-gate-brand-ink: #7c2d3a;
+  --rw-gate-brand-accent: #be123c;
+}
+body[data-rw-mode="friend"] #startRewindGate {
+  --rw-gate-card-bg: linear-gradient(170deg, rgba(255, 252, 245, 0.92) 0%, rgba(255, 247, 233, 0.82) 100%);
+  --rw-gate-card-border: rgba(var(--rw-accent), 0.24);
+  --rw-gate-card-shadow: 0 30px 80px -34px rgba(var(--rw-accent), 0.42), 0 18px 44px -26px rgba(120, 80, 40, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --rw-gate-card-ink: #3b2416;
+  --rw-gate-name-bg: none;
+  --rw-gate-name-fill: currentColor;
+  --rw-gate-name-shadow: rgba(var(--rw-accent), 0.2);
+  --rw-gate-sub: rgba(138, 90, 46, 0.9);
+  --rw-gate-soft: rgba(120, 80, 40, 0.66);
+  --rw-gate-rule: rgba(var(--rw-accent), 0.35);
+  --rw-gate-rule-ink: var(--rw-gate-ink);
+  --rw-gate-brand-bg: rgba(255, 255, 255, 0.78);
+  --rw-gate-brand-border: rgba(var(--rw-accent), 0.24);
+  --rw-gate-brand-ink: var(--rw-gate-ink);
+  --rw-gate-brand-accent: var(--rw-gate-ink);
+}
+body[data-rw-mode="group"]:not([data-rw-theme="arcade"]) #startRewindGate {
+  --rw-gate-card-bg: linear-gradient(170deg, rgba(255, 253, 255, 0.92) 0%, rgba(246, 240, 255, 0.82) 100%);
+  --rw-gate-card-border: rgba(139, 92, 246, 0.22);
+  --rw-gate-card-shadow: 0 30px 80px -34px rgba(109, 40, 217, 0.4), 0 18px 44px -26px rgba(76, 29, 149, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --rw-gate-card-ink: #2a1145;
+  --rw-gate-name-bg: none;
+  --rw-gate-name-fill: currentColor;
+  --rw-gate-name-shadow: rgba(109, 40, 217, 0.2);
+  --rw-gate-sub: rgba(91, 60, 140, 0.9);
+  --rw-gate-soft: rgba(76, 29, 149, 0.65);
+  --rw-gate-rule: rgba(139, 92, 246, 0.35);
+  --rw-gate-rule-ink: var(--rw-gate-ink);
+  --rw-gate-brand-bg: rgba(255, 255, 255, 0.8);
+  --rw-gate-brand-border: rgba(139, 92, 246, 0.24);
+  --rw-gate-brand-ink: var(--rw-gate-ink);
+  --rw-gate-brand-accent: var(--rw-gate-ink);
+}
+body[data-rw-mode="group"][data-rw-theme="arcade"] #startRewindGate {
+  --rw-gate-card-bg: linear-gradient(165deg, rgba(30, 18, 70, 0.78) 0%, rgba(12, 8, 26, 0.74) 100%);
+  --rw-gate-card-border: rgba(163, 230, 53, 0.24);
+  --rw-gate-card-shadow: 0 30px 90px -30px rgba(163, 230, 53, 0.35), 0 24px 60px -28px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --rw-gate-card-ink: #f7fee7;
+  --rw-gate-name-bg: linear-gradient(120deg, #ffffff 0%, #ecfccb 50%, #a3e635 100%);
+  --rw-gate-name-fill: transparent;
+  --rw-gate-name-shadow: rgba(163, 230, 53, 0.25);
+  --rw-gate-sub: rgba(217, 249, 157, 0.85);
+  --rw-gate-soft: rgba(217, 249, 157, 0.62);
+  --rw-gate-rule: rgba(163, 230, 53, 0.34);
+  --rw-gate-rule-ink: rgba(217, 249, 157, 0.9);
+  --rw-gate-brand-bg: rgba(163, 230, 53, 0.1);
+  --rw-gate-brand-border: rgba(163, 230, 53, 0.3);
+  --rw-gate-brand-ink: #ecfccb;
+  --rw-gate-brand-accent: #a3e635;
+}
+
+#startRewindGate .rw-gate-card {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  width: min(92vw, 27rem);
+  max-height: calc(100vh - 1.5rem);
+  overflow-y: auto;
+  padding: 1.85rem 1.6rem 1.3rem;
+  border-radius: 1.9rem;
+  text-align: center;
+  color: var(--rw-gate-card-ink);
+  background: var(--rw-gate-card-bg);
+  border: 1px solid var(--rw-gate-card-border);
+  box-shadow: var(--rw-gate-card-shadow);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  animation: rwGateCardIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+#startRewindGate .rw-gate-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(251, 113, 133, 0.2), transparent 62%),
+    radial-gradient(80% 50% at 100% 100%, rgba(245, 158, 11, 0.12), transparent 70%);
+}
+#startRewindGate .rw-gate-card > * {
+  position: relative;
+  z-index: 1;
+}
+.rw-gate-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.75rem 0.3rem 0.35rem;
+  border-radius: 999px;
+  border: 1px solid var(--rw-gate-brand-border);
+  background: var(--rw-gate-brand-bg);
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--rw-gate-brand-ink);
+}
+.rw-gate-brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fb7185, #f59e0b);
+  color: #ffffff;
+  font-size: 0.62rem;
+  letter-spacing: 0;
+  box-shadow: 0 6px 16px -6px rgba(244, 63, 94, 0.8);
+}
+.rw-gate-brand em {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--rw-gate-brand-accent);
+}
+.rw-gate-names {
+  margin-top: 0.15rem;
+  max-width: 100%;
+  font-family: "Playfair Display", "Cormorant Garamond", Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(1.9rem, 8vw, 2.75rem);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  color: var(--rw-gate-card-ink);
+  background: var(--rw-gate-name-bg);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: var(--rw-gate-name-fill);
+  filter: drop-shadow(0 10px 30px var(--rw-gate-name-shadow));
+  overflow-wrap: anywhere;
+}
+.rw-gate-rule {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  width: min(100%, 15rem);
+  color: var(--rw-gate-rule-ink);
+  font-size: 0.62rem;
+}
+.rw-gate-rule span {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--rw-gate-rule));
+}
+.rw-gate-rule span:last-child {
+  background: linear-gradient(90deg, var(--rw-gate-rule), transparent);
+}
+.rw-gate-rule i {
+  font-style: normal;
+  line-height: 1;
+}
+.rw-gate-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem 0.5rem;
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--rw-gate-sub);
+}
+.rw-gate-meta-sep {
+  opacity: 0.55;
+}
+#startRewindGate #startRewindPlayBtn.rw-gate-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8rem;
+  width: 100%;
+  max-width: 19rem;
+  margin-top: 0.35rem;
+  padding: 0.55rem 0.85rem 0.55rem 0.6rem;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fda4af 0%, #f43f5e 46%, #f59e0b 100%);
+  color: #2b0d12;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 20px 46px -16px rgba(244, 63, 94, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
+}
+#startRewindGate #startRewindPlayBtn.rw-gate-cta:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.05);
+  box-shadow: 0 26px 56px -18px rgba(244, 63, 94, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+#startRewindGate #startRewindPlayBtn.rw-gate-cta:active {
+  transform: translateY(0) scale(0.985);
+}
+#startRewindGate #startRewindPlayBtn.rw-gate-cta:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.9);
+  outline-offset: 3px;
+}
+#startRewindGate .rw-gate-cta-icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.55rem;
+  height: 2.55rem;
+  border-radius: 999px;
+  background: rgba(43, 13, 18, 0.9);
+  color: #fff8f3;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 6px 14px -8px rgba(0, 0, 0, 0.6);
+}
+#startRewindGate #startRewindPlayBtn.rw-gate-cta .rw-gate-cta-icon svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  margin-left: 0.12rem;
+  color: #fff8f3;
+}
+.rw-gate-cta-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.rw-gate-cta-kicker {
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: rgba(43, 13, 18, 0.7);
+}
+#startRewindGate #startRewindPlayBtn.rw-gate-cta .rw-gate-label {
+  color: #2b0d12 !important;
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(0.72rem, 2.9vw, 0.84rem);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.rw-gate-cta-arrow {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  color: rgba(43, 13, 18, 0.72);
+  transition: transform 0.22s ease;
+}
+#startRewindGate #startRewindPlayBtn.rw-gate-cta .rw-gate-cta-arrow svg {
+  width: 100%;
+  height: 100%;
+  color: inherit;
+}
+#startRewindGate #startRewindPlayBtn.rw-gate-cta:hover .rw-gate-cta-arrow {
+  transform: translateX(3px);
+}
+.rw-gate-hint {
+  margin: 0.1rem 0 0;
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.64rem;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+  color: var(--rw-gate-soft);
+}
+@keyframes rwGateCardIn {
+  0% { opacity: 0; transform: translateY(16px) scale(0.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (max-width: 420px) {
+  #startRewindGate .rw-gate-card {
+    padding: 1.55rem 1.15rem 1.1rem;
+    gap: 0.7rem;
+  }
+}
+
+/* Quote sequence: chapter pill + storybook quote mark */
+#quotesIntroSequence #quoteSequenceSlide::before {
+  content: "\201C";
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 3.4rem;
+  line-height: 0.55;
+  height: 1.6rem;
+  color: rgb(var(--rw-accent));
+  opacity: 0.75;
+  text-shadow: 0 0 28px rgba(var(--rw-accent), 0.45);
+}
+#quotesIntroSequence #quoteSequenceDate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  padding: 0.4rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.07);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  letter-spacing: 0.24em;
+}
+@media (prefers-reduced-motion: reduce) {
+  #startRewindGate .rw-gate-card { animation: none; }
+  #startRewindGate #startRewindPlayBtn.rw-gate-cta,
+  .rw-gate-cta-arrow { transition: none; }
+}
+
