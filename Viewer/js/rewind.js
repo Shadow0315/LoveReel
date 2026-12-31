@@ -219,9 +219,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   const DEFAULT_PUBLIC_PLANS = [
-    { id: 'semiannual', label: '6 months', days: 180, lifetime: false, paypal: { amount: '3.99', currency: 'USD' }, manual: { amountCents: 19900, currency: 'PHP' } },
-    { id: 'yearly', label: '1 year', days: 365, lifetime: false, paypal: { amount: '6.99', currency: 'USD' }, manual: { amountCents: 34900, currency: 'PHP' } },
-    { id: 'lifetime', label: 'Lifetime', days: 0, lifetime: true, paypal: { amount: '11.99', currency: 'USD' }, manual: { amountCents: 59900, currency: 'PHP' } }
+    { id: 'yearly', label: '1 year', days: 365, lifetime: false, paypal: { amount: '3.99', currency: 'USD' }, manual: { amountCents: 19900, currency: 'PHP' } },
+    { id: 'lifetime', label: 'Lifetime', days: 0, lifetime: true, paypal: { amount: '7.99', currency: 'USD' }, manual: { amountCents: 39900, currency: 'PHP' } }
   ];
 
   function isRewindPaywallLocked() {
