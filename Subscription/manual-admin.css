@@ -663,6 +663,7 @@ body.admin-body {
 }
 
 .admin-body input[type="text"],
+.admin-body input[type="search"],
 .admin-body input[type="password"],
 .admin-body input[type="number"],
 .admin-body input[type="email"],
@@ -701,6 +702,7 @@ body.admin-body {
 }
 
 .admin-body input[type="text"]:focus,
+.admin-body input[type="search"]:focus,
 .admin-body input[type="password"]:focus,
 .admin-body input[type="number"]:focus,
 .admin-body input[type="email"]:focus,
@@ -1306,6 +1308,118 @@ body.admin-body {
     white-space: normal;
 }
 
+/* ---------- Accounts ---------- */
+.admin-accounts-toolbar {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.admin-accounts-search {
+    max-width: 480px;
+}
+
+.admin-body .admin-accounts-search input {
+    padding-left: 14px;
+}
+
+.admin-accounts-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.admin-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 0 11px;
+    border: 1px solid var(--admin-line);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--admin-ink-soft);
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+}
+
+.admin-chip:hover {
+    border-color: var(--admin-line-strong);
+}
+
+.admin-chip:focus-visible {
+    outline: 2px solid var(--admin-brand);
+    outline-offset: 2px;
+}
+
+.admin-chip.is-active {
+    border-color: rgba(225, 29, 72, 0.35);
+    background: var(--admin-brand-soft);
+    color: var(--admin-brand-dark);
+}
+
+.admin-chip span {
+    min-width: 14px;
+    padding: 2px 5px;
+    border-radius: 999px;
+    background: var(--admin-surface-soft);
+    color: var(--admin-muted);
+    font-size: 10px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.admin-chip.is-active span {
+    background: #fff;
+    color: var(--admin-brand-dark);
+}
+
+.admin-accounts-table th:nth-child(1) { width: 21%; }
+.admin-accounts-table th:nth-child(2) { width: 8%; }
+.admin-accounts-table th:nth-child(3) { width: 12%; }
+.admin-accounts-table th:nth-child(4) { width: 9%; }
+.admin-accounts-table th:nth-child(5) { width: 14%; }
+.admin-accounts-table th:nth-child(6) { width: 19%; }
+.admin-accounts-table th:nth-child(7) { width: 17%; }
+
+.admin-account-email {
+    display: block;
+    font-weight: 600;
+    color: var(--admin-ink);
+    overflow-wrap: anywhere;
+}
+
+.admin-account-row .admin-sub-id {
+    margin: 0;
+}
+
+.admin-account-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.admin-account-pills .admin-pill {
+    margin: 0;
+}
+
+.admin-account-until {
+    display: block;
+    color: var(--admin-ink-soft);
+}
+
+.admin-account-delete {
+    width: 100%;
+    min-height: 32px;
+    padding: 0 8px;
+    font-size: 11px;
+    white-space: normal;
+}
+
 /* ---------- Responsive ---------- */
 @media (max-width: 1180px) {
     .admin-dashboard {
@@ -1447,6 +1561,26 @@ body.admin-body {
     }
 
     .admin-sub-buttons .admin-btn {
+        min-height: 44px;
+        font-size: 12.5px;
+    }
+
+    .admin-accounts-search {
+        max-width: none;
+    }
+
+    .admin-body .admin-accounts-search input {
+        min-height: 44px;
+        font-size: 15px;
+    }
+
+    .admin-chip {
+        min-height: 38px;
+        padding: 0 13px;
+        font-size: 12px;
+    }
+
+    .admin-account-delete {
         min-height: 44px;
         font-size: 12.5px;
     }
