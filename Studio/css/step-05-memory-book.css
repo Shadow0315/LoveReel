@@ -96,6 +96,21 @@
     max-width: none;
     font-size: 0.76rem;
 }
+.photo-package-next-sheet {
+    max-width: 30rem;
+}
+.photo-package-next-sheet .photo-package-confirm {
+    padding: 0;
+    border: none;
+    background: transparent;
+    gap: 0.55rem;
+}
+.photo-package-next-sheet .photo-package-confirm-title {
+    font-size: 0.95rem;
+}
+.photo-package-next-sheet .photo-package-confirm-text {
+    font-size: 0.8rem;
+}
 .photo-package-modal-actions {
     display: flex;
     justify-content: flex-end;
