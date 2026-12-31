@@ -73,7 +73,14 @@
         subGiftEmpty: document.getElementById('adminSubGiftEmpty'),
         subGiftWrap: document.getElementById('adminSubGiftWrap'),
         subGiftList: document.getElementById('adminSubGiftList'),
-        subGiftCount: document.getElementById('adminSubGiftCount')
+        subGiftCount: document.getElementById('adminSubGiftCount'),
+        accountsSummary: document.getElementById('adminAccountsSummary'),
+        accountsSearch: document.getElementById('adminAccountsSearch'),
+        accountsFilters: document.getElementById('adminAccountsFilters'),
+        accountsError: document.getElementById('adminAccountsError'),
+        accountsEmpty: document.getElementById('adminAccountsEmpty'),
+        accountsWrap: document.getElementById('adminAccountsWrap'),
+        accountsList: document.getElementById('adminAccountsList')
     };
 
     if (!el.loginForm) return;
@@ -95,6 +102,14 @@
     let giftGenerated = null;
     let giftBusy = false;
     let subBusy = false;
+    let accounts = [];
+    let accountCounts = null;
+    let accountsTruncated = false;
+    let accountQuery = '';
+    let accountFilter = 'all';
+    let accountsReqSeq = 0;
+    let accountDeleteBusy = false;
+    let accountSearchTimer = null;
     let actionBusy = false;
     let refreshingAll = false;
     let pendingQrDataUrl = '';
@@ -216,6 +231,19 @@
                 return 'Choose a PNG, JPG, or WEBP image for the QR code.';
             case 'qr_too_large':
                 return 'That QR image is too large. Use a PNG/JPG under 680 KB.';
+            case 'invalid_filter':
+                return 'That account filter is invalid. Refresh the page and try again.';
+            case 'invalid_user_id':
+            case 'email_required':
+                return 'Choose an account to delete, then try again.';
+            case 'account_not_found':
+                return 'That account was already deleted or no longer exists. Refreshing the list…';
+            case 'email_mismatch':
+                return 'That account changed before deletion. Refreshing the list — check the row and try again.';
+            case 'accounts_unavailable':
+                return 'Could not read the accounts table. Check the Cloudflare D1 database, then try again.';
+            case 'account_delete_failed':
+                return 'Could not finish deleting the account. Refresh the list to check its state, then try again.';
             case 'invalid_json':
             case 'order_ref_required':
                 return 'The request was incomplete. Refresh the list and try again.';
@@ -571,6 +599,178 @@
         return true;
     }
 
+    function showAccountsError(message) {
+        if (!el.accountsError) return;
+        el.accountsError.textContent = message || '';
+        el.accountsError.classList.toggle('hidden', !message);
+    }
+
+    function hideAccountsError() {
+        if (!el.accountsError) return;
+        el.accountsError.classList.add('hidden');
+        el.accountsError.textContent = '';
+    }
+
+    function formatAccountPlan(account) {
+        if (!account) return 'No plan';
+        const status = String(account.status || 'free');
+        if (status === 'free') return 'No plan';
+        if (status === 'removed') return 'Access removed';
+        const label = account.planLabel || PLAN_LABELS[account.plan] || String(account.plan || 'Plan');
+        return account.lifetime ? `${label} · forever` : label;
+    }
+
+    function renderAccountRow(account) {
+        const userId = Number(account.userId);
+        const email = String(account.email || '');
+        const status = String(account.status || 'free');
+        const pills = [];
+        if (status === 'active') pills.push('<span class="admin-pill admin-pill--ok">Active</span>');
+        else if (status === 'expired') pills.push('<span class="admin-pill admin-pill--bad">Expired</span>');
+        else if (status === 'removed') pills.push('<span class="admin-pill admin-pill--bad">Removed</span>');
+        else pills.push('<span class="admin-pill admin-pill--muted">Free</span>');
+        if (account.gift) pills.push('<span class="admin-pill admin-pill--pending">Gift</span>');
+        let untilText = '—';
+        if (status === 'active') untilText = account.lifetime ? 'Never expires' : formatDateTime(account.until);
+        else if (status === 'expired') untilText = `Ended ${formatDateTime(account.until)}`;
+        else if (status === 'removed') untilText = 'No access';
+        const updatedText = account.updatedAt ? `Updated ${formatDateTime(account.updatedAt)}` : '';
+        const keepsakeCount = Math.max(0, Number(account.keepsakeCount) || 0);
+        const keepsakeLabel = `${keepsakeCount} keepsake${keepsakeCount === 1 ? '' : 's'}`;
+        return `<tr class="admin-sub-row admin-account-row" data-account-user="${escapeHtml(userId)}" data-account-status="${escapeHtml(status)}" data-account-paid="${account.paid ? 'true' : 'false'}" data-account-gift="${account.gift ? 'true' : 'false'}" data-account-email="${escapeHtml(email)}">`
+            + `<td data-label="Account"><span class="admin-account-email">${escapeHtml(email || '—')}</span></td>`
+            + `<td data-label="User ID"><code class="admin-sub-id">#${escapeHtml(userId)}</code></td>`
+            + `<td data-label="Joined">${escapeHtml(formatDateTime(account.createdAt))}</td>`
+            + `<td data-label="Keepsakes">${escapeHtml(keepsakeLabel)}</td>`
+            + `<td data-label="Plan &amp; status"><span class="admin-sub-plan-label">${escapeHtml(formatAccountPlan(account))}</span><span class="admin-account-pills">${pills.join('')}</span></td>`
+            + `<td data-label="Access until / updated"><span class="admin-account-until">${escapeHtml(untilText)}</span>${updatedText ? `<small>${escapeHtml(updatedText)}</small>` : ''}</td>`
+            + `<td data-label="Actions"><button type="button" class="admin-btn admin-btn--reject admin-account-delete" data-account-delete="${escapeHtml(userId)}" title="Delete this account and its keepsakes">Delete account</button></td>`
+            + `</tr>`;
+    }
+
+    function renderAccounts() {
+        const counts = accountCounts || { total: 0, paid: 0, free: 0, active: 0, expired: 0, gift: 0, removed: 0 };
+        const filter = accountFilter || 'all';
+        if (el.accountsFilters) {
+            el.accountsFilters.querySelectorAll('[data-account-filter]').forEach((chip) => {
+                const key = String(chip.getAttribute('data-account-filter') || 'all');
+                chip.classList.toggle('is-active', key === filter);
+                chip.setAttribute('aria-pressed', key === filter ? 'true' : 'false');
+                const countEl = chip.querySelector('[data-filter-count]');
+                const chipCount = key === 'all' ? (counts.total ?? counts.all) : counts[key];
+                if (countEl) countEl.textContent = String(Number(chipCount) || 0);
+            });
+        }
+        if (el.accountsSummary) {
+            el.accountsSummary.classList.remove('admin-pill--ok', 'admin-pill--bad', 'admin-pill--pending', 'admin-pill--muted');
+            if (!accountCounts) {
+                el.accountsSummary.classList.add('admin-pill--muted');
+                el.accountsSummary.textContent = '—';
+            } else if (!accounts.length) {
+                el.accountsSummary.classList.add('admin-pill--muted');
+                el.accountsSummary.textContent = filter === 'all' && !accountQuery ? 'No accounts yet' : 'No matches';
+            } else {
+                el.accountsSummary.classList.add('admin-pill--ok');
+                const scope = Number(counts.total) || accounts.length;
+                const base = scope > accounts.length
+                    ? `${accounts.length} of ${scope} account${scope === 1 ? '' : 's'}`
+                    : `${accounts.length} account${accounts.length === 1 ? '' : 's'}`;
+                el.accountsSummary.textContent = accountsTruncated ? `${base} · first 5,000 users` : base;
+            }
+        }
+        if (el.accountsList) el.accountsList.innerHTML = accounts.map(renderAccountRow).join('');
+        if (el.accountsWrap) el.accountsWrap.classList.toggle('hidden', accounts.length === 0);
+        if (el.accountsEmpty) {
+            const hasError = Boolean(el.accountsError && el.accountsError.textContent && !el.accountsError.classList.contains('hidden'));
+            const showEmpty = accounts.length === 0 && !hasError;
+            el.accountsEmpty.classList.toggle('hidden', !showEmpty);
+            if (showEmpty) {
+                if (accountQuery) el.accountsEmpty.textContent = `No accounts match “${accountQuery}”.`;
+                else if (filter !== 'all') el.accountsEmpty.textContent = `No ${filter} accounts.`;
+                else el.accountsEmpty.textContent = 'No accounts yet.';
+            }
+        }
+    }
+
+    async function loadAccounts({ silent = false } = {}) {
+        if (!adminKey) return false;
+        const seq = ++accountsReqSeq;
+        const params = new URLSearchParams();
+        const q = String(accountQuery || '').trim();
+        if (q) params.set('q', q);
+        if (accountFilter && accountFilter !== 'all') params.set('filter', accountFilter);
+        const qs = params.toString();
+        const res = await adminRequest(`/admin/accounts${qs ? `?${qs}` : ''}`);
+        if (seq !== accountsReqSeq) return false;
+        if (!res.ok || !res.data || !res.data.ok) {
+            const code = res.data && res.data.error;
+            if (!silent || res.status === 401 || code === 'accounts_unavailable' || code === 'keepsake_entitlements_unavailable') {
+                showAccountsError(describeAdminError(code, res));
+            }
+            accounts = [];
+            accountCounts = null;
+            accountsTruncated = false;
+            renderAccounts();
+            return false;
+        }
+        hideAccountsError();
+        accounts = Array.isArray(res.data.accounts) ? res.data.accounts : [];
+        accountCounts = res.data.counts && typeof res.data.counts === 'object' ? res.data.counts : null;
+        accountsTruncated = Boolean(res.data.truncated);
+        renderAccounts();
+        return true;
+    }
+
+    async function deleteAccount(userId, btn) {
+        if (accountDeleteBusy || !btn) return;
+        const id = Number(userId);
+        const account = accounts.find((item) => Number(item.userId) === id);
+        if (!account) return;
+        const keepsakeCount = Math.max(0, Number(account.keepsakeCount) || 0);
+        const lines = [
+            `Delete account ${account.email} (user ${id})?`,
+            '',
+            'This permanently removes:',
+            '• the login account, active sessions and password resets',
+            '• its reviews, subscription records and legacy entitlements',
+            keepsakeCount > 0 ? `• ${keepsakeCount} keepsake${keepsakeCount === 1 ? '' : 's'} and ${keepsakeCount === 1 ? 'its' : 'their'} shared link${keepsakeCount === 1 ? '' : 's'}` : '• its Studio account record and keepsakes',
+            '',
+            'Payment and gift-purchase history is kept for records, and pending QR Ph orders are rejected. This cannot be undone.'
+        ];
+        if (!window.confirm(lines.join('\n'))) return;
+        accountDeleteBusy = true;
+        const original = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Deleting…';
+        hideAccountsError();
+        try {
+            const res = await adminRequest('/admin/accounts/delete', {
+                method: 'POST',
+                body: { userId: id, email: account.email }
+            });
+            if (res.ok && res.data && res.data.ok) {
+                const removed = res.data.removed || {};
+                const parts = [];
+                if (removed.keepsakes) parts.push(`${removed.keepsakes} keepsake${removed.keepsakes === 1 ? '' : 's'}`);
+                if (removed.reviews) parts.push(`${removed.reviews} review${removed.reviews === 1 ? '' : 's'}`);
+                if (removed.sessions) parts.push(`${removed.sessions} session${removed.sessions === 1 ? '' : 's'}`);
+                showToast(`Deleted ${account.email}${parts.length ? ` — removed ${parts.join(', ')}` : ''}.`, 'success');
+                await loadAccounts({ silent: true });
+                await loadSubscriptions({ silent: true });
+                await loadSummary({ silent: true });
+            } else {
+                btn.disabled = false;
+                btn.textContent = original;
+                const message = describeAdminError(res.data && res.data.error, res);
+                showAccountsError(message);
+                showToast(message, 'error');
+                if (res.status === 404 || res.status === 409) await loadAccounts({ silent: true });
+            }
+        } finally {
+            accountDeleteBusy = false;
+        }
+    }
+
     function resetSummary() {
         if (el.statBuyers) el.statBuyers.textContent = '—';
         if (el.statKeepsakes) el.statKeepsakes.textContent = '—';
@@ -712,6 +912,15 @@
         giftCodes = [];
         subscriptions = [];
         subBusy = false;
+        accounts = [];
+        accountCounts = null;
+        accountsTruncated = false;
+        accountQuery = '';
+        accountFilter = 'all';
+        accountDeleteBusy = false;
+        accountsReqSeq += 1;
+        if (accountSearchTimer) { clearTimeout(accountSearchTimer); accountSearchTimer = null; }
+        if (el.accountsSearch) el.accountsSearch.value = '';
         giftGenerated = null;
         giftBusy = false;
         pendingQrDataUrl = '';
@@ -745,6 +954,8 @@
         renderGiftCodes();
         hideSubError();
         renderSubscriptions();
+        hideAccountsError();
+        renderAccounts();
         try { el.keyInput.focus(); } catch {}
     }
 
@@ -935,6 +1146,7 @@
             await loadPricing({ silent: false });
             await loadGiftCodes({ silent: false });
             await loadSubscriptions({ silent: false });
+            await loadAccounts({ silent: false });
         } finally {
             refreshingAll = false;
             btns.forEach((btn) => { btn.disabled = false; });
@@ -980,6 +1192,7 @@
         await loadPricing({ silent: true });
         await loadGiftCodes({ silent: true });
         await loadSubscriptions({ silent: true });
+        await loadAccounts({ silent: true });
     }
 
     async function approveOrder(orderRef, btn) {
@@ -1258,7 +1471,33 @@
         const subRemoveBtn = event.target.closest('[data-sub-remove]');
         if (subRemoveBtn) {
             performSubscriptionAction('remove', subRemoveBtn.getAttribute('data-sub-remove'), subRemoveBtn);
+            return;
         }
+        const accountDeleteBtn = event.target.closest('[data-account-delete]');
+        if (accountDeleteBtn) {
+            deleteAccount(accountDeleteBtn.getAttribute('data-account-delete'), accountDeleteBtn);
+        }
+    });
+
+    el.accountsSearch?.addEventListener('input', () => {
+        accountQuery = String(el.accountsSearch.value || '').trim();
+        if (accountSearchTimer) clearTimeout(accountSearchTimer);
+        accountSearchTimer = setTimeout(() => {
+            accountSearchTimer = null;
+            loadAccounts({ silent: true });
+        }, 180);
+    });
+
+    el.accountsFilters?.addEventListener('click', (event) => {
+        const chip = event.target.closest('[data-account-filter]');
+        if (!chip) return;
+        const next = String(chip.getAttribute('data-account-filter') || 'all');
+        if (!['all', 'paid', 'free', 'active', 'expired', 'gift', 'removed'].includes(next)) return;
+        if (next === accountFilter) return;
+        accountFilter = next;
+        if (accountSearchTimer) { clearTimeout(accountSearchTimer); accountSearchTimer = null; }
+        renderAccounts();
+        loadAccounts({ silent: true });
     });
 
     el.giftForm?.addEventListener('submit', (event) => {
