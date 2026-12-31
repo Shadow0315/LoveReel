@@ -259,20 +259,13 @@ function isProActive(subscription) {
     return PRO_SCOPES.some((scope) => scopes[scope].pro);
 }
 
-// Subscriptions are sold per keepsake/result. Only these three plans exist.
+// Subscriptions are sold per keepsake/result. Only 1 year and Lifetime are offered.
 const KEEPSAKE_PLANS = [
-    { id: 'semiannual', duration: 'semiannual', label: '6 months', days: 180, lifetime: false },
     { id: 'yearly', duration: 'yearly', label: '1 year', days: 365, lifetime: false },
     { id: 'lifetime', duration: 'lifetime', label: 'Lifetime', days: 0, lifetime: true }
 ];
 
 const KEEPSAKE_PLAN_ALIASES = {
-    semiannual: 'semiannual',
-    '6months': 'semiannual',
-    '6month': 'semiannual',
-    '6mo': 'semiannual',
-    halfyear: 'semiannual',
-    half_year: 'semiannual',
     yearly: 'yearly',
     year: 'yearly',
     '1year': 'yearly',
@@ -286,23 +279,35 @@ const KEEPSAKE_PHOTO_PACKAGES = [3, 5, 10];
 const DEFAULT_KEEPSAKE_PHOTO_PACKAGE = 3;
 const KEEPSAKE_PACKAGE_PRICE_DEFAULTS = {
     3: {
-        semiannual: { paypal: 2.99, php: 14900 },
-        yearly: { paypal: 5.49, php: 27900 },
-        lifetime: { paypal: 9.99, php: 47900 }
+        yearly: { paypal: 3.99, php: 19900 },
+        lifetime: { paypal: 7.99, php: 39900 }
     },
     5: {
-        semiannual: { paypal: 3.99, php: 19900 },
-        yearly: { paypal: 6.99, php: 34900 },
-        lifetime: { paypal: 11.99, php: 59900 }
+        yearly: { paypal: 4.99, php: 24900 },
+        lifetime: { paypal: 9.99, php: 49900 }
     },
     10: {
-        semiannual: { paypal: 5.99, php: 29900 },
-        yearly: { paypal: 9.99, php: 49900 },
-        lifetime: { paypal: 17.99, php: 89900 }
+        yearly: { paypal: 7.99, php: 39900 },
+        lifetime: { paypal: 14.99, php: 74900 }
     }
 };
 const PRICING_CACHE_KEY = 'loverel_pricing_v1';
 const PRICING_CACHE_TTL_MS = 60 * 1000;
+const REVIEW_PROMPT_KEY = 'loverel_review_prompt_v1';
+
+function markReviewPromptPending() {
+    try { localStorage.setItem(REVIEW_PROMPT_KEY, '1'); } catch {}
+}
+
+function consumeReviewPromptPending() {
+    try {
+        const pending = localStorage.getItem(REVIEW_PROMPT_KEY);
+        if (pending) localStorage.removeItem(REVIEW_PROMPT_KEY);
+        return Boolean(pending);
+    } catch {
+        return false;
+    }
+}
 
 function normalizeKeepsakePhotoPackage(value, fallback = DEFAULT_KEEPSAKE_PHOTO_PACKAGE) {
     const n = Math.floor(Number(value));
@@ -439,13 +444,13 @@ function getKeepsakePlanMeta(planId) {
     return plan ? { ...plan } : null;
 }
 
-// Gift-code entitlements can carry a 1-month plan that is not sold as a paid plan.
-const GIFT_ONLY_PLAN_LABELS = { monthly: '1 month' };
+// Legacy entitlements and gift codes may carry plans that are no longer sold.
+const LEGACY_PLAN_LABELS = { monthly: '1 month', semiannual: '6 months' };
 
 function getKeepsakePlanLabel(planId) {
     const meta = getKeepsakePlanMeta(planId);
     if (meta) return meta.label;
-    return GIFT_ONLY_PLAN_LABELS[String(planId || '').trim().toLowerCase()] || '';
+    return LEGACY_PLAN_LABELS[String(planId || '').trim().toLowerCase()] || '';
 }
 
 function createEmptyKeepsakeEntitlement(keepsakeId = '') {
