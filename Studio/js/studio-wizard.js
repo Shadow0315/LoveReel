@@ -116,6 +116,7 @@
                 showToast(`Check ${formatMemoryChapterNumber(firstUnvisitedMemory)} before continuing.`, true);
                 return;
             }
+            if (typeof confirmPhotoPackageShortfallBeforeNext === 'function' && confirmPhotoPackageShortfallBeforeNext()) return;
         }
         if (currentStep === 5) {
             const stepSixErr = findStepSixValidationError();
