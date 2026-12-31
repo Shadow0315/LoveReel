@@ -346,17 +346,29 @@
 
     function renderPackageSwitchConfirm() {
         const box = document.getElementById('photoPackageSwitchConfirm');
+        const title = document.getElementById('photoPackageConfirmTitle');
         const text = document.getElementById('photoPackageConfirmText');
+        const cancelBtn = document.getElementById('photoPackageConfirmCancelBtn');
         const switchBtn = document.getElementById('photoPackageConfirmSwitchBtn');
         if (!box) return;
         if (!pendingPackageSwitch) {
             box.classList.add('hidden');
             return;
         }
-        if (text) {
-            text.textContent = `You haven't added any photos yet. Do you still want to add photos first, or switch to the ${pendingPackageSwitch}-photo package anyway?`;
+        const count = Array.isArray(state.memories) ? state.memories.length : 0;
+        if (count === 0) {
+            if (title) title.textContent = 'No photos added yet';
+            if (text) text.textContent = `You haven't added any photos yet. Do you still want to add photos first, or switch to the ${pendingPackageSwitch}-photo package anyway?`;
+            if (cancelBtn) cancelBtn.textContent = 'Keep current';
+            if (switchBtn) switchBtn.textContent = `Switch to ${pendingPackageSwitch} photos`;
+        } else {
+            const missing = Math.max(0, pendingPackageSwitch - count);
+            const photoWord = count === 1 ? 'photo' : 'photos';
+            if (title) title.textContent = `Only ${count} ${photoWord} added so far`;
+            if (text) text.textContent = `You picked the ${pendingPackageSwitch}-photo package, but you've only added ${count} ${photoWord}. Add ${missing} more ${missing === 1 ? 'photo' : 'photos'} to fill it, or continue with just ${count} ${photoWord}.`;
+            if (cancelBtn) cancelBtn.textContent = 'Add more photos';
+            if (switchBtn) switchBtn.textContent = `Continue with ${count} ${photoWord}`;
         }
-        if (switchBtn) switchBtn.textContent = `Switch to ${pendingPackageSwitch} photos`;
         box.classList.remove('hidden');
     }
 
@@ -422,12 +434,25 @@
         }).join('');
     }
 
-    function applyPhotoPackageChange(nextPkg) {
+    function applyPhotoPackageChange(nextPkg, { promptAdd = false, partial = false } = {}) {
+        const count = Array.isArray(state.memories) ? state.memories.length : 0;
         state.photoPackage = nextPkg;
         renderPhotoPackagePanel();
         syncAll();
         closePhotoPackageModal();
-        showToast(`${nextPkg}-photo package selected — you can add up to ${nextPkg} photos. Its price is used in Step 7.`);
+        if (promptAdd) {
+            const missing = Math.max(0, nextPkg - count);
+            showToast(`${nextPkg}-photo package selected — add ${missing} more ${missing === 1 ? 'photo' : 'photos'} to fill it.`);
+            const addBtn = document.getElementById('addMemorySlideBtn');
+            if (addBtn) {
+                try { addBtn.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch {}
+                window.requestAnimationFrame(() => addBtn.focus());
+            }
+        } else if (partial) {
+            showToast(`${nextPkg}-photo package selected — continuing with ${count} ${count === 1 ? 'photo' : 'photos'}. You can add more in Step 5 anytime. Its price is used in Step 7.`);
+        } else {
+            showToast(`${nextPkg}-photo package selected — you can add up to ${nextPkg} photos. Its price is used in Step 7.`);
+        }
         return true;
     }
 
@@ -442,7 +467,7 @@
             closePhotoPackageModal();
             return true;
         }
-        if (count === 0) {
+        if (nextPkg > count) {
             pendingPackageSwitch = nextPkg;
             renderPackageSwitchConfirm();
             window.requestAnimationFrame(() => document.getElementById('photoPackageConfirmCancelBtn')?.focus());
@@ -474,13 +499,20 @@
         setPhotoPackage(btn.getAttribute('data-photo-package'));
     });
     document.getElementById('photoPackageConfirmCancelBtn')?.addEventListener('click', () => {
+        const target = pendingPackageSwitch;
+        const count = Array.isArray(state.memories) ? state.memories.length : 0;
+        if (target > count && count > 0) {
+            applyPhotoPackageChange(target, { promptAdd: true });
+            return;
+        }
         clearPackageSwitchConfirm();
         window.requestAnimationFrame(() => document.querySelector('#photoPackageOptions [data-photo-package][aria-pressed="true"]')?.focus());
     });
     document.getElementById('photoPackageConfirmSwitchBtn')?.addEventListener('click', () => {
         const target = pendingPackageSwitch;
         if (!target) return;
-        applyPhotoPackageChange(target);
+        const count = Array.isArray(state.memories) ? state.memories.length : 0;
+        applyPhotoPackageChange(target, { partial: count > 0 && count < target });
     });
     document.getElementById('changePhotoPackageBtn')?.addEventListener('click', openPhotoPackageModal);
     document.getElementById('photoPackageModalCloseBtn')?.addEventListener('click', closePhotoPackageModal);
