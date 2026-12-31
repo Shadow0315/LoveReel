@@ -4,6 +4,50 @@
     const ADMIN_KEY_STORAGE = 'loverel_admin_key_v1';
     const MAX_QR_FILE_BYTES = 680 * 1024;
     const PLAN_LABELS = { monthly: '1 month', semiannual: '6 months', yearly: '1 year', lifetime: 'Lifetime' };
+    const ADMIN_PAGES = {
+        pending: {
+            eyebrow: 'Overview',
+            title: 'Pending payments',
+            desc: 'Review QR Ph submissions, approve or reject payments, and see your totals at a glance.',
+            stats: true
+        },
+        accounts: {
+            eyebrow: 'Workspace',
+            title: 'Accounts',
+            desc: 'Every LoveReel account — paid and free. Search, filter, or delete an account together with its keepsakes.',
+            stats: false
+        },
+        subscriptions: {
+            eyebrow: 'Workspace',
+            title: 'Subscriptions',
+            desc: 'Every keepsake subscription record — give, renew, or remove access manually as a backup.',
+            stats: false
+        },
+        gifts: {
+            eyebrow: 'Workspace',
+            title: 'Gift codes',
+            desc: 'Generate single-use gift codes for 1 year or Lifetime and manage existing codes.',
+            stats: false
+        },
+        pricing: {
+            eyebrow: 'Workspace',
+            title: 'Keepsake prices',
+            desc: 'Set the USD (PayPal) and PHP (QR Ph) price for each photo package and plan.',
+            stats: false
+        },
+        wallet: {
+            eyebrow: 'Workspace',
+            title: 'QR Ph settings',
+            desc: 'Update the QR Ph image, account name, and note buyers see on the Subscription page.',
+            stats: false
+        },
+        history: {
+            eyebrow: 'Workspace',
+            title: 'History',
+            desc: 'Recently approved and rejected payment submissions.',
+            stats: false
+        }
+    };
 
     const el = {
         emailStatus: document.getElementById('adminEmailStatus'),
@@ -16,6 +60,10 @@
         loginError: document.getElementById('adminLoginError'),
         dashboard: document.getElementById('adminDashboard'),
         toast: document.getElementById('adminToast'),
+        pageEyebrow: document.getElementById('adminPageEyebrow'),
+        pageTitle: document.getElementById('adminPageTitle'),
+        pageDesc: document.getElementById('adminPageDesc'),
+        stats: document.getElementById('adminStats'),
         statPending: document.getElementById('adminStatPending'),
         statSubsPurchased: document.getElementById('adminStatSubsPurchased'),
         statSubsGift: document.getElementById('adminStatSubsGift'),
@@ -95,7 +143,6 @@
     let giftCodes = [];
     let subscriptions = [];
     let subPlans = [
-        { id: 'semiannual', label: '6 months', days: 180, lifetime: false },
         { id: 'yearly', label: '1 year', days: 365, lifetime: false },
         { id: 'lifetime', label: 'Lifetime', days: 0, lifetime: true }
     ];
@@ -200,7 +247,7 @@
                 return 'The D1 database is not connected to the Cloudflare Worker. Check the Worker D1 binding, then try again.';
             case 'invalid_gift_plan':
             case 'invalid_plan':
-                return 'Choose a gift plan: 6 months, 1 year, or Lifetime.';
+                return 'Choose a gift plan: 1 year or Lifetime.';
             case 'invalid_gift_code':
             case 'gift_code_required':
                 return 'That gift code format is invalid. Refresh the list and try again.';
@@ -216,7 +263,7 @@
                 return 'That keepsake ID is invalid. Refresh the list and try again.';
             case 'invalid_access_action':
             case 'invalid_access_plan':
-                return 'Choose a plan: 6 months, 1 year, or Lifetime.';
+                return 'Choose a plan: 1 year or Lifetime.';
             case 'subscription_not_found':
                 return 'That subscription record was not found. Refreshing the list…';
             case 'subscription_owner_missing':
@@ -515,7 +562,7 @@
         else if (sub.until && Number(sub.until) > Date.now()) untilText = formatDateTime(sub.until);
         else if (sub.until) untilText = `Expired ${formatDateTime(sub.until)}`;
         const sourceText = [sub.provider ? String(sub.provider) : '', sub.ref ? String(sub.ref) : ''].filter(Boolean).join(' · ') || '—';
-        const selectedPlan = ['semiannual', 'yearly', 'lifetime'].includes(String(sub.plan || '')) ? String(sub.plan) : 'yearly';
+        const selectedPlan = ['yearly', 'lifetime'].includes(String(sub.plan || '')) ? String(sub.plan) : 'yearly';
         const planOptions = subPlans.map((plan) => {
             const value = String(plan.id || '');
             const label = String(plan.label || PLAN_LABELS[value] || value);
@@ -895,11 +942,52 @@
         updateWalletBadge(wallet);
     }
 
+    function readHashPage() {
+        const raw = String(window.location.hash || '').replace(/^#\/?/, '').trim().toLowerCase();
+        return ADMIN_PAGES[raw] ? raw : '';
+    }
+
+    function showAdminPage(pageKey, { updateHash = true } = {}) {
+        const key = ADMIN_PAGES[pageKey] ? pageKey : 'pending';
+        const meta = ADMIN_PAGES[key];
+        document.querySelectorAll('[data-admin-page]').forEach((section) => {
+            section.classList.toggle('hidden', section.getAttribute('data-admin-page') !== key);
+        });
+        document.querySelectorAll('[data-admin-nav]').forEach((link) => {
+            const isActive = link.getAttribute('data-admin-nav') === key;
+            link.classList.toggle('is-active', isActive);
+            if (isActive) link.setAttribute('aria-current', 'page');
+            else link.removeAttribute('aria-current');
+        });
+        if (el.pageEyebrow) el.pageEyebrow.textContent = meta.eyebrow;
+        if (el.pageTitle) el.pageTitle.textContent = meta.title;
+        if (el.pageDesc) el.pageDesc.textContent = meta.desc;
+        if (el.stats) el.stats.classList.toggle('hidden', !meta.stats);
+        if (updateHash && window.location.hash !== `#${key}`) {
+            try {
+                history.replaceState(null, '', `#${key}`);
+            } catch {
+                window.location.hash = key;
+            }
+        }
+    }
+
+    function navigateAdminPage(pageKey) {
+        if (!ADMIN_PAGES[pageKey]) return;
+        if (window.location.hash === `#${pageKey}`) {
+            showAdminPage(pageKey, { updateHash: false });
+        } else {
+            window.location.hash = pageKey;
+        }
+        try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch { window.scrollTo(0, 0); }
+    }
+
     function showDashboard() {
         el.loginCard.classList.add('hidden');
         el.dashboard.classList.remove('hidden');
         el.topRefreshBtn.classList.remove('hidden');
         el.lockBtn.classList.remove('hidden');
+        showAdminPage(readHashPage() || 'pending');
     }
 
     function lock() {
@@ -1420,10 +1508,17 @@
     }
 
     document.querySelectorAll('[data-admin-nav]').forEach((link) => {
-        link.addEventListener('click', () => {
-            document.querySelectorAll('[data-admin-nav]').forEach((item) => item.classList.remove('is-active'));
-            link.classList.add('is-active');
+        link.addEventListener('click', (event) => {
+            event.preventDefault();
+            navigateAdminPage(String(link.getAttribute('data-admin-nav') || 'pending'));
         });
+    });
+
+    window.addEventListener('hashchange', () => {
+        if (!adminKey || el.dashboard.classList.contains('hidden')) return;
+        const key = readHashPage();
+        showAdminPage(key || 'pending');
+        try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch { window.scrollTo(0, 0); }
     });
 
     el.loginForm.addEventListener('submit', (event) => {
@@ -1438,6 +1533,15 @@
     });
 
     el.dashboard.addEventListener('click', (event) => {
+        const pageLink = event.target.closest('a[href^="#"]');
+        if (pageLink && el.dashboard.contains(pageLink)) {
+            const key = String(pageLink.getAttribute('href') || '').replace(/^#/, '').toLowerCase();
+            if (ADMIN_PAGES[key]) {
+                event.preventDefault();
+                navigateAdminPage(key);
+                return;
+            }
+        }
         const approveBtn = event.target.closest('[data-approve-ref]');
         if (approveBtn) {
             approveOrder(approveBtn.getAttribute('data-approve-ref'), approveBtn);
