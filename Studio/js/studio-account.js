@@ -57,7 +57,7 @@
         window.location.replace('../Login/');
     }
 
-    function enterStudioForUser(username, { fromIntro = false } = {}) {
+    function enterStudioForUser(username, { fromIntro = false, deferPaidFreeze = false } = {}) {
         pendingStyleChoice = Boolean(fromIntro);
         stopAllIframeMedia(true);
         closeCenteredWholeModal();
@@ -84,7 +84,14 @@
         }
         startIdleLogoutWatch();
         startAccountHydrate(currentUser);
-        refreshStudioSubscription(true);
+        refreshStudioSubscription(true).then(() => {
+            if (deferPaidFreeze) return;
+            // A paid keepsake is frozen: if Studio opens on an already-paid keepsake, keep its
+            // QR pass saved in My QR passes and start a fresh unpaid keepsake.
+            if (typeof isStudioPro === 'function' && isStudioPro() && typeof finalizePaidActiveKeepsake === 'function') {
+                finalizePaidActiveKeepsake('Your paid QR pass is saved in My QR passes — started a fresh keepsake.').catch(() => {});
+            }
+        }).catch(() => {});
         updateShareAccessUI();
     }
 
@@ -228,11 +235,18 @@
         if (!apiBase || !session) return Promise.resolve();
         accountHydratePending = true;
         accountHydrateModeChosen = false;
+        const hydrateEpoch = studioDataEpoch;
         accountHydratePromise = (async () => {
             try {
                 const res = await apiRequest('/keepsakes/me', { token: session.token });
                 if (res.status === 401) {
                     handleRemoteUnauthorized(username);
+                    return;
+                }
+                if (hydrateEpoch !== studioDataEpoch) {
+                    // Local state changed while the record was loading (edit, reset, new keepsake):
+                    // push the local record instead of overwriting it with a stale server copy.
+                    await pushCurrentAccountRecord(username, { force: true });
                     return;
                 }
                 if (res.status === 404) {
