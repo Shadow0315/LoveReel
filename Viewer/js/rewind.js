@@ -2402,6 +2402,178 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  let renewalContext = null;
+
+  function getRewindPayableSession() {
+    try {
+      if (typeof getStoredSession !== 'function' || typeof getRemoteSession !== 'function') return null;
+      const saved = getStoredSession();
+      if (!saved || saved.expiredRemote) return null;
+      if (!getRemoteSession(saved.email)) return null;
+      return saved;
+    } catch {
+      return null;
+    }
+  }
+
+  function buildRewindReturnTarget() {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('pay');
+      url.searchParams.delete('plan');
+      url.searchParams.delete('renew');
+      return url.pathname + url.search + url.hash;
+    } catch {
+      return '/rewind.html';
+    }
+  }
+
+  function buildRewindPayUrlLocal(keepsakeId, planId, renew) {
+    if (typeof buildRewindPayUrl === 'function') return buildRewindPayUrl(keepsakeId, planId, renew);
+    const id = String(keepsakeId || '').trim();
+    if (!/^[A-Za-z0-9_-]{4,40}$/.test(id)) return '';
+    const params = new URLSearchParams();
+    params.set('qr', '1');
+    params.set('id', id);
+    params.set('pay', '1');
+    if (planId === 'yearly' || planId === 'lifetime') params.set('plan', planId);
+    if (renew) params.set('renew', '1');
+    return `/rewind.html?${params.toString()}`;
+  }
+
+  function buildRewindCheckoutFrameUrl(keepsakeId, planId, renew) {
+    const url = new URL('Subscription/', window.location.href);
+    if (keepsakeId) url.searchParams.set('keepsake', keepsakeId);
+    if (planId) url.searchParams.set('plan', planId);
+    if (renew) url.searchParams.set('renew', '1');
+    url.searchParams.set('embed', '1');
+    return url.href;
+  }
+
+  function ensureRewindCheckoutModal(overlay) {
+    let modal = document.getElementById('loverelRewindCheckout');
+    if (modal) {
+      if (overlay && modal.parentElement !== overlay) overlay.appendChild(modal);
+      return modal;
+    }
+    modal = document.createElement('div');
+    modal.id = 'loverelRewindCheckout';
+    modal.className = 'lr-checkout-modal';
+    modal.hidden = true;
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-labelledby', 'lrCheckoutTitle');
+    modal.innerHTML =
+      '<div class="lr-checkout-backdrop" data-lr-checkout-close></div>' +
+      '<div class="lr-checkout-sheet" role="document">' +
+        '<div class="lr-checkout-head">' +
+          '<div>' +
+            '<span class="lr-checkout-badge">Secure checkout</span>' +
+            '<h3 id="lrCheckoutTitle" class="lr-checkout-title">Subscribe to unlock this keepsake</h3>' +
+            '<p class="lr-checkout-sub">Pay only for this keepsake. Its QR code, link, rewind, gallery, and music unlock right after payment, then you come right back here.</p>' +
+          '</div>' +
+          '<button type="button" id="lrCheckoutCloseBtn" class="lr-checkout-close" aria-label="Close checkout">&#10005;</button>' +
+        '</div>' +
+        '<div class="lr-checkout-body">' +
+          '<iframe id="loverelRewindCheckoutFrame" class="lr-checkout-frame" title="LoveReel keepsake checkout"></iframe>' +
+          '<div id="loverelRewindCheckoutLoading" class="lr-checkout-loading">Loading secure checkout…</div>' +
+        '</div>' +
+      '</div>';
+    overlay.appendChild(modal);
+    modal.querySelector('[data-lr-checkout-close]')?.addEventListener('click', closeRewindCheckoutModal);
+    modal.querySelector('#lrCheckoutCloseBtn')?.addEventListener('click', closeRewindCheckoutModal);
+    return modal;
+  }
+
+  function closeRewindCheckoutModal() {
+    if (typeof clearCheckoutReturnTarget === 'function') clearCheckoutReturnTarget();
+    const overlay = document.getElementById('loverelRenewalOverlay');
+    if (overlay) overlay.classList.remove('lr-checkout-open');
+    const modal = document.getElementById('loverelRewindCheckout');
+    if (!modal || modal.hidden) return;
+    modal.hidden = true;
+    const frame = modal.querySelector('#loverelRewindCheckoutFrame');
+    if (frame) frame.src = 'about:blank';
+    const loading = modal.querySelector('#loverelRewindCheckoutLoading');
+    if (loading) loading.hidden = false;
+  }
+
+  function openRewindCheckoutModal(overlay, options = {}) {
+    if (!overlay) return false;
+    const keepsakeId = String(options.keepsakeId || (renewalContext && renewalContext.keepsakeId) || '').trim();
+    if (!/^[A-Za-z0-9_-]{4,40}$/.test(keepsakeId)) return false;
+    const planId = String(options.planId || '').trim().toLowerCase();
+    const renew = Boolean(options.renew);
+    if (typeof setCheckoutReturnTarget === 'function') setCheckoutReturnTarget(buildRewindReturnTarget());
+    const modal = ensureRewindCheckoutModal(overlay);
+    const title = modal.querySelector('#lrCheckoutTitle');
+    if (title) title.textContent = renew ? 'Renew this keepsake' : 'Subscribe to unlock this keepsake';
+    const frame = modal.querySelector('#loverelRewindCheckoutFrame');
+    const loading = modal.querySelector('#loverelRewindCheckoutLoading');
+    if (frame) {
+      if (loading) loading.hidden = false;
+      frame.onload = () => { if (loading) loading.hidden = true; };
+      frame.src = buildRewindCheckoutFrameUrl(keepsakeId, planId, renew);
+    }
+    overlay.classList.add('lr-checkout-open');
+    modal.hidden = false;
+    try { modal.querySelector('#lrCheckoutCloseBtn')?.focus({ preventScroll: true }); } catch {}
+    return true;
+  }
+
+  function openRewindCheckout(planId, renew) {
+    const context = renewalContext;
+    if (!context || !context.overlay) return;
+    const normalizedPlan = planId === 'yearly' || planId === 'lifetime' ? planId : (context.primaryPlanId || '');
+    const session = getRewindPayableSession();
+    if (!session) {
+      const payTarget = buildRewindPayUrlLocal(context.keepsakeId, normalizedPlan, Boolean(renew));
+      if (payTarget && typeof setPostAuthRedirect === 'function') setPostAuthRedirect(payTarget);
+      try {
+        if (typeof setSessionNotice === 'function') setSessionNotice(LOGOUT_NOTICE_KEY, 'Log in to subscribe and unlock this keepsake.');
+      } catch {}
+      window.location.href = new URL('Login/', window.location.href).href;
+      return;
+    }
+    openRewindCheckoutModal(context.overlay, { keepsakeId: context.keepsakeId, planId: normalizedPlan, renew: Boolean(renew) });
+  }
+
+  // Opened via ?pay=1&plan=..&renew=1 after a login/onboarding round-trip from the paywall.
+  function syncRewindCheckoutFromUrl(overlay, context) {
+    const params = getSharedParams();
+    if (params.get('pay') !== '1') return;
+    const rawPlan = String(params.get('plan') || '').trim().toLowerCase();
+    const planId = rawPlan === 'yearly' || rawPlan === 'lifetime' ? rawPlan : context.primaryPlanId;
+    const renew = context.expired || params.get('renew') === '1';
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('pay');
+      url.searchParams.delete('plan');
+      url.searchParams.delete('renew');
+      history.replaceState(null, '', url.pathname + url.search + url.hash);
+    } catch {}
+    if (typeof clearPostAuthRedirect === 'function') clearPostAuthRedirect();
+    openRewindCheckout(planId, renew);
+  }
+
+  window.addEventListener('message', (event) => {
+    if (event.origin !== window.location.origin) return;
+    const data = event.data;
+    if (!data || typeof data !== 'object' || data.type !== 'loverel-checkout-unlocked') return;
+    const frame = document.getElementById('loverelRewindCheckoutFrame');
+    if (!frame || event.source !== frame.contentWindow) return;
+    closeRewindCheckoutModal();
+    window.location.reload();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    const modal = document.getElementById('loverelRewindCheckout');
+    if (!modal || modal.hidden) return;
+    event.preventDefault();
+    closeRewindCheckoutModal();
+  });
+
   // Free, expired, and revoked keepsakes stay locked behind a subscription paywall until the
   // Worker reports an active entitlement; the popup cannot be dismissed.
   function renderRenewalPopup(parsed) {
@@ -2412,7 +2584,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const lr = parsed && parsed.lr && typeof parsed.lr === 'object' ? parsed.lr : null;
     const isPro = Boolean(lr && (lr.pro === true || lr.state === 'active'));
-    if (isPro) return null;
+    if (isPro) {
+      renewalContext = null;
+      return null;
+    }
 
     const expired = Boolean(lr && (lr.expired === true || lr.state === 'expired'));
     const rawPlan = lr && lr.plan ? String(lr.plan).trim().toLowerCase() : '';
@@ -2563,6 +2738,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const primaryLink = document.createElement('a');
     primaryLink.className = 'lr-renewal-primary';
     primaryLink.href = buildSubscribeUrl(primaryPlanId, expired);
+    primaryLink.dataset.plan = primaryPlanId || '';
     primaryLink.textContent = expired ? '↻ Renew this keepsake' : 'Subscribe to unlock this keepsake';
 
     actions.appendChild(primaryLink);
@@ -2586,6 +2762,22 @@ document.addEventListener('DOMContentLoaded', () => {
     overlay.appendChild(card);
     document.body.appendChild(overlay);
     setRewindPaywallLock(true, overlay);
+
+    renewalContext = { overlay, keepsakeId, primaryPlanId, expired };
+
+    // Plan rows and the primary button open the checkout form in place (embedded Subscription
+    // page inside the paywall overlay) so the keepsake context is never lost.
+    overlay.addEventListener('click', (event) => {
+      const anchor = event.target && event.target.closest
+        ? event.target.closest('a.lr-renewal-plan, a.lr-renewal-primary')
+        : null;
+      if (!anchor || !overlay.contains(anchor)) return;
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      openRewindCheckout(anchor.dataset.plan || primaryPlanId, expired);
+    });
+
+    syncRewindCheckoutFromUrl(overlay, { primaryPlanId, expired });
 
     refreshBtn.addEventListener('click', () => window.location.reload());
     try { card.focus({ preventScroll: true }); } catch {}
