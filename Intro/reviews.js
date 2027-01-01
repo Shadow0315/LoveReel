@@ -1,9 +1,4 @@
 (() => {
-    const section = document.getElementById('introReviews');
-    if (!section) return;
-
-    const listEl = document.getElementById('reviewsList');
-    const summaryEl = document.getElementById('introReviewsSummary');
     const modal = document.getElementById('introReviewsModal');
     const modalBody = document.getElementById('introReviewsModalBody');
     const modalListEl = document.getElementById('introReviewsModalList');
@@ -19,24 +14,7 @@
     const statusEl = document.getElementById('reviewFormStatus');
     const jumpLink = document.getElementById('introReviewsJump');
 
-    const listTargets = [];
-    if (listEl) {
-        listTargets.push({
-            el: listEl,
-            ids: { loading: 'reviewsLoading', empty: 'reviewsEmpty', unavailable: 'reviewsUnavailable', retry: 'reviewsRetryBtn' }
-        });
-    }
-    if (modalListEl) {
-        listTargets.push({
-            el: modalListEl,
-            ids: {
-                loading: 'introReviewsModalLoading',
-                empty: 'introReviewsModalEmpty',
-                unavailable: 'introReviewsModalUnavailable',
-                retry: 'introReviewsModalRetryBtn'
-            }
-        });
-    }
+    if (!modal || !modalListEl) return;
 
     const stored = typeof getStoredSession === 'function' ? getStoredSession() : null;
     const email = stored?.email || '';
@@ -112,27 +90,22 @@
         return wrap;
     }
 
-    function fillSummary(el) {
-        if (!el) return;
+    function renderSummary() {
+        if (!modalSummaryEl) return;
         if (!summary.count) {
-            el.hidden = true;
-            el.textContent = '';
+            modalSummaryEl.hidden = true;
+            modalSummaryEl.textContent = '';
             return;
         }
-        el.textContent = '';
+        modalSummaryEl.textContent = '';
         const star = document.createElement('span');
         star.className = 'summary-star';
         star.setAttribute('aria-hidden', 'true');
         star.textContent = '★';
         const text = document.createElement('span');
         text.textContent = `${Number(summary.average || 0).toFixed(1)} / 5 · ${summary.count} review${summary.count === 1 ? '' : 's'}`;
-        el.append(star, text);
-        el.hidden = false;
-    }
-
-    function renderSummary() {
-        fillSummary(summaryEl);
-        fillSummary(modalSummaryEl);
+        modalSummaryEl.append(star, text);
+        modalSummaryEl.hidden = false;
     }
 
     function buildReviewCard(review) {
@@ -184,23 +157,22 @@
         return card;
     }
 
-    function renderListInto(target) {
-        const { el, ids } = target;
-        el.textContent = '';
+    function renderList() {
+        modalListEl.textContent = '';
 
         if (!loaded) {
             const state = document.createElement('p');
             state.className = 'reviews-state';
-            state.id = ids.loading;
+            state.id = 'introReviewsModalLoading';
             state.textContent = 'Loading reviews…';
-            el.appendChild(state);
+            modalListEl.appendChild(state);
             return;
         }
 
         if (!reviews.length) {
             const state = document.createElement('div');
             state.className = 'reviews-state reviews-state--empty';
-            state.id = ids.empty;
+            state.id = 'introReviewsModalEmpty';
             const icon = document.createElement('span');
             icon.className = 'reviews-empty-icon';
             icon.setAttribute('aria-hidden', 'true');
@@ -208,15 +180,11 @@
             const copy = document.createElement('p');
             copy.textContent = 'No reviews yet — be the first to share your LoveReel experience.';
             state.append(icon, copy);
-            el.appendChild(state);
+            modalListEl.appendChild(state);
             return;
         }
 
-        reviews.forEach((review) => el.appendChild(buildReviewCard(review)));
-    }
-
-    function renderList() {
-        listTargets.forEach(renderListInto);
+        reviews.forEach((review) => modalListEl.appendChild(buildReviewCard(review)));
     }
 
     function renderUnavailable() {
@@ -224,31 +192,28 @@
         reviews = [];
         summary = { count: 0, average: 0 };
         renderSummary();
-        listTargets.forEach((target) => {
-            const { el, ids } = target;
-            el.textContent = '';
+        modalListEl.textContent = '';
 
-            const box = document.createElement('div');
-            box.className = 'reviews-state reviews-state--error';
-            box.id = ids.unavailable;
+        const box = document.createElement('div');
+        box.className = 'reviews-state reviews-state--error';
+        box.id = 'introReviewsModalUnavailable';
 
-            const copy = document.createElement('p');
-            copy.textContent = "Reviews can't load right now. Please try again in a moment.";
+        const copy = document.createElement('p');
+        copy.textContent = "Reviews can't load right now. Please try again in a moment.";
 
-            const retry = document.createElement('button');
-            retry.type = 'button';
-            retry.className = 'review-retry';
-            retry.id = ids.retry;
-            retry.textContent = 'Try again';
-            retry.addEventListener('click', () => {
-                loaded = false;
-                renderList();
-                loadReviews({ prefillForm: false });
-            });
-
-            box.append(copy, retry);
-            el.appendChild(box);
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'review-retry';
+        retry.id = 'introReviewsModalRetryBtn';
+        retry.textContent = 'Try again';
+        retry.addEventListener('click', () => {
+            loaded = false;
+            renderList();
+            loadReviews({ prefillForm: false });
         });
+
+        box.append(copy, retry);
+        modalListEl.appendChild(box);
     }
 
     function setStatus(message, kind = '') {
@@ -313,7 +278,7 @@
     }
 
     function openIntroReviewsModal() {
-        if (!modal || modalOpen) return;
+        if (modalOpen) return;
         modalOpen = true;
         lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : jumpLink;
         modal.classList.remove('hidden');
@@ -336,7 +301,7 @@
     }
 
     function closeIntroReviewsModal() {
-        if (!modal || !modalOpen) return;
+        if (!modalOpen) return;
         modalOpen = false;
         modal.classList.add('hidden');
         modal.setAttribute('aria-hidden', 'true');
@@ -345,9 +310,7 @@
         const target = lastFocused && lastFocused !== document.body ? lastFocused : jumpLink;
         lastFocused = null;
         if (target && typeof target.focus === 'function') {
-            window.requestAnimationFrame(() => {
-                if (!document.body.classList.contains('intro-reviews-inview')) target.focus({ preventScroll: true });
-            });
+            window.requestAnimationFrame(() => target.focus({ preventScroll: true }));
         }
     }
 
@@ -494,7 +457,7 @@
     });
 
     modalCloseBtn?.addEventListener('click', closeIntroReviewsModal);
-    modal?.addEventListener('click', (event) => {
+    modal.addEventListener('click', (event) => {
         if (event.target === modal) closeIntroReviewsModal();
     });
     document.addEventListener('keydown', (event) => {
@@ -508,14 +471,6 @@
         const typing = target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName || ''));
         if (!typing && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) event.stopPropagation();
     }, true);
-
-    function updateOverlayControls() {
-        const inReviews = section.getBoundingClientRect().top <= window.innerHeight * 0.45;
-        document.body.classList.toggle('intro-reviews-inview', inReviews);
-    }
-    window.addEventListener('scroll', updateOverlayControls, { passive: true });
-    window.addEventListener('resize', updateOverlayControls);
-    updateOverlayControls();
 
     if (nameInput && !nameInput.value.trim()) nameInput.value = defaultDisplayName();
     renderSummary();
