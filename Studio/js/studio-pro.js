@@ -421,6 +421,8 @@ async function handleShareRefreshClick() {
         if (ent.pro && !wasPro) {
             if (typeof markReviewPromptPending === 'function') markReviewPromptPending();
             if (typeof maybeShowReviewPrompt === 'function') maybeShowReviewPrompt();
+            revealUnlockedShare('Payment verified — your QR pass and link are unlocked! Download the QR or share it now.');
+            return;
         }
         if (ent.pro) {
             if (ent.lifetime) {
@@ -462,6 +464,7 @@ async function handleNewKeepsakeClick() {
 async function resetToNewKeepsake(toastMessage) {
     if (!currentUser || isGuestQrView || typeof state === 'undefined') return;
     const mode = getKeepsakeMode();
+    studioDataEpoch += 1;
     clearTimeout(autoPublishTimer);
     // Let any in-flight auto-save finish, then flush the current keepsake under its own id.
     for (let i = 0; i < 40 && autoPublishInFlight; i++) {
@@ -610,18 +613,40 @@ async function closePaidPassModalAndReset(reason = 'close') {
     }
 }
 
-function revealUnlockedShare(message) {
-    if (currentStep !== TOTAL_STEPS - 1) return;
+// A paid keepsake is final: its published QR pass must never change again. Flush it under its
+// own id once, then start a brand-new unpaid keepsake so later edits get a new id.
+async function finalizePaidActiveKeepsake(toastMessage) {
+    if (!currentUser || isGuestQrView || typeof state === 'undefined') return false;
+    if (paidPassResetBusy) return false;
+    paidPassResetBusy = true;
+    try {
+        await resetToNewKeepsake(toastMessage || 'Paid QR pass saved in My QR passes — started a fresh keepsake.');
+        return true;
+    } finally {
+        paidPassResetBusy = false;
+    }
+}
+
+const PAID_FREEZE_TOAST = 'Payment confirmed — your paid QR pass is saved in My QR passes. Started a fresh keepsake.';
+
+function revealUnlockedShare(message, freezeToast) {
+    if (!currentUser || isGuestQrView) return;
     if (!isStudioPro()) return;
-    if (!requireStudioTermsConsent('open your QR pass and link')) {
-        updateShareAccessUI();
+    if (currentStep !== TOTAL_STEPS - 1 || !hasStudioTermsConsent()) {
+        // The pass popup can't show here (not on Step 7 or terms not ticked this session):
+        // freeze the paid keepsake now and start a fresh one so edits can't change the paid pass.
+        finalizePaidActiveKeepsake(freezeToast || PAID_FREEZE_TOAST).catch(() => {});
         return;
     }
     activeSharePanel = 'qr';
     updateShareAccessUI();
     if (typeof renderQRPassCard === 'function') renderQRPassCard();
     showToast(message || 'Payment confirmed — your QR pass and link are ready to download or share.');
-    openPaidPassModal({ announce: false });
+    const opened = openPaidPassModal({ announce: false });
+    if (!opened) {
+        finalizePaidActiveKeepsake(freezeToast || PAID_FREEZE_TOAST).catch(() => {});
+        return;
+    }
     const panel = document.getElementById('shareProPanel');
     if (panel && typeof panel.scrollIntoView === 'function') {
         try { panel.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch {}
@@ -866,6 +891,7 @@ document.getElementById('shareLinkInput')?.addEventListener('focus', (e) => {
 window.addEventListener('pageshow', (e) => {
     if (!e.persisted || !currentUser) return;
     refreshStudioSubscription(true).then(() => {
+        if (isStudioPro()) revealUnlockedShare('Payment verified — your QR pass and link are unlocked! Download the QR or share it now.');
         if (typeof syncAll === 'function') syncAll(true);
         updateShareAccessUI();
     }).catch(() => {});
