@@ -336,8 +336,9 @@
         resetPasswordForm?.reset();
         const saved = getStoredSession();
         if (saved && !saved.expiredRemote) {
-            clearPostAuthRedirect();
-            window.location.replace('../Intro/');
+            const target = hasCompletedOnboarding(saved.email) ? takePostAuthRedirect('') : '';
+            if (!target) clearPostAuthRedirect();
+            window.location.replace(target || '../Intro/');
             return;
         }
         showAuthView('main');
@@ -438,12 +439,13 @@
 
     function proceedAfterAuth(email, isNewAccount) {
         localStorage.setItem(SESSION_KEY, email);
-        clearPostAuthRedirect();
+        const target = hasCompletedOnboarding(email) ? takePostAuthRedirect('') : '';
+        if (!target) clearPostAuthRedirect();
         setSessionNotice(
             WELCOME_NOTICE_KEY,
             isNewAccount ? `Account created for ${email}!` : `Welcome back, ${email}!`
         );
-        window.location.href = '../Intro/';
+        window.location.href = target || '../Intro/';
     }
 
     authForm.addEventListener('submit', async (e) => {
@@ -609,8 +611,9 @@
 
     const saved = getStoredSession();
     if (saved && !saved.expiredRemote) {
-        clearPostAuthRedirect();
-        window.location.replace('../Intro/');
+        const target = hasCompletedOnboarding(saved.email) ? takePostAuthRedirect('') : '';
+        if (!target) clearPostAuthRedirect();
+        window.location.replace(target || '../Intro/');
     } else if (saved && saved.expiredRemote) {
         try { localStorage.removeItem(SESSION_KEY); } catch {}
         updateRegistryRemoteSession(saved.email, null);
