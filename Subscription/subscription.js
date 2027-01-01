@@ -17,18 +17,49 @@
         };
     });
 
+    const bootParams = new URLSearchParams(window.location.search);
+    const bootEmbedded = bootParams.get('embed') === '1';
+
+    // The rewind paywall embeds this page in a modal iframe; without a session, send the top
+    // window to Login and come back to the keepsake with the subscription form reopened.
+    function redirectEmbeddedToLogin() {
+        if (!bootEmbedded) return false;
+        let topWindow = null;
+        try { if (window.top && window.top !== window.self) topWindow = window.top; } catch {}
+        if (!topWindow) return false;
+        const keepsakeId = String(bootParams.get('keepsake') || bootParams.get('keepsakeId') || bootParams.get('id') || '').trim();
+        const plan = String(bootParams.get('plan') || bootParams.get('duration') || '').toLowerCase();
+        const target = typeof buildRewindPayUrl === 'function'
+            ? buildRewindPayUrl(keepsakeId, plan, bootParams.get('renew') === '1')
+            : '';
+        if (target) setPostAuthRedirect(target);
+        try {
+            topWindow.location.replace(new URL('../Login/', window.location.href).href);
+            return true;
+        } catch {
+            return false;
+        }
+    }
+
     const saved = getStoredSession();
     if (!saved || saved.expiredRemote) {
         if (saved && saved.expiredRemote) {
             try { localStorage.removeItem(SESSION_KEY); } catch {}
             updateRegistryRemoteSession(saved.email, null);
         }
-        setPostAuthRedirect(window.location.pathname + window.location.search);
+        if (!redirectEmbeddedToLogin()) setPostAuthRedirect(window.location.pathname + window.location.search);
         window.location.replace('../Login/');
         return;
     }
     const username = saved.email;
     if (!hasCompletedOnboarding(username)) {
+        if (bootEmbedded) {
+            let topWindow = null;
+            try { if (window.top && window.top !== window.self) topWindow = window.top; } catch {}
+            if (topWindow) {
+                try { topWindow.location.replace(new URL('../Intro/', window.location.href).href); return; } catch {}
+            }
+        }
         setPostAuthRedirect(window.location.pathname + window.location.search);
         window.location.replace('../Intro/');
         return;
@@ -234,24 +265,53 @@
         return !keepsakeId || originId === String(keepsakeId).trim();
     }
 
-    // After an unlock: hand control back to the Studio popup (embedded) or return to the
-    // Studio Step 7 preview when checkout was opened from it so the buyer can download the QR
-    // and share the link right away. Direct visits (e.g. viewer renewal) stay on this page.
+    function getCheckoutReturnTargetFor(keepsakeId) {
+        const target = getCheckoutReturnTarget();
+        if (!target) return '';
+        try {
+            const url = new URL(target, window.location.origin);
+            const targetId = String(url.searchParams.get('id') || url.searchParams.get('share') || '').trim();
+            const currentId = String(keepsakeId || '').trim();
+            // Ignore a stale viewer return target left over from a different keepsake.
+            if (currentId && targetId && targetId !== currentId) return '';
+            return target;
+        } catch {
+            return '';
+        }
+    }
+
+    // After an unlock: hand control back to the Studio popup (embedded), return to the rewind
+    // keepsake when checkout was opened from its paywall, or return to the Studio Step 7 preview
+    // when checkout was opened from it so the buyer can download the QR and share the link right away.
     function goToStudioPreview(keepsakeId, message, delayMs = 1500) {
         const id = String(keepsakeId || selectedKeepsakeId || '').trim();
         if (!/^[A-Za-z0-9_-]{4,40}$/.test(id)) return false;
         if (embedded) {
             markReviewPromptPending();
             clearCheckoutOrigin();
+            clearCheckoutReturnTarget();
             return notifyParentUnlocked(id, message);
         }
-        if (!hasCheckoutOrigin(id)) return false;
-        markReviewPromptPending();
-        clearCheckoutOrigin();
-        setTimeout(() => {
-            window.location.href = `../Studio/?preview=1&fromCheckout=1&keepsake=${encodeURIComponent(id)}`;
-        }, delayMs);
-        return true;
+        if (hasCheckoutOrigin(id)) {
+            markReviewPromptPending();
+            clearCheckoutOrigin();
+            clearCheckoutReturnTarget();
+            setTimeout(() => {
+                window.location.href = `../Studio/?preview=1&fromCheckout=1&keepsake=${encodeURIComponent(id)}`;
+            }, delayMs);
+            return true;
+        }
+        const returnTarget = getCheckoutReturnTargetFor(id);
+        if (returnTarget) {
+            markReviewPromptPending();
+            clearCheckoutOrigin();
+            clearCheckoutReturnTarget();
+            setTimeout(() => {
+                window.location.href = returnTarget;
+            }, delayMs);
+            return true;
+        }
+        return false;
     }
 
     function formatDate(ts) {
@@ -1301,6 +1361,7 @@
             await ensureSelectedKeepsake();
             showNotice(pendingKeepsakeNotice(), 'pending');
             stripQuery();
+            clearCheckoutReturnTarget();
             render();
             return;
         }
@@ -1379,13 +1440,15 @@
             } else {
                 confirmedNotice = 'Payment confirmed — this keepsake is unlocked! Watermark removed and QR & link ready to share.';
             }
-            const willReturn = embedded || hasCheckoutOrigin(paidKeepsake);
-            showNotice(willReturn ? `${confirmedNotice} Returning you to the preview…` : confirmedNotice, 'success');
+            const willReturn = embedded || hasCheckoutOrigin(paidKeepsake) || Boolean(getCheckoutReturnTargetFor(paidKeepsake));
+            const returnLabel = embedded || hasCheckoutOrigin(paidKeepsake) ? 'preview' : 'keepsake';
+            showNotice(willReturn ? `${confirmedNotice} Returning you to the ${returnLabel}…` : confirmedNotice, 'success');
             render();
             goToStudioPreview(paidKeepsake, confirmedNotice, 1600);
             return;
         }
 
+        clearCheckoutReturnTarget();
         await loadStatus({ force: true, silent: true });
         if (failureMessage) {
             showNotice(failureMessage, 'error');
@@ -1399,6 +1462,12 @@
         const pending = readPending();
         if (pending && pending.provider === provider) clearPending();
         stripQuery();
+        const returnTarget = getCheckoutReturnTargetFor((pending && pending.keepsakeId) || selectedKeepsakeId);
+        if (returnTarget) {
+            clearCheckoutReturnTarget();
+            window.location.href = returnTarget;
+            return;
+        }
         showNotice('Checkout canceled — no charge was made. Pick a plan for this keepsake whenever you are ready.', 'info');
         render();
     }
