@@ -58,7 +58,10 @@
         try { clearTimeout(autoPublishTimer); } catch {}
         if (previousMode) saveCurrentModeSnapshot();
         const restoredSlot = takeModeSlot(chosen);
-        if (restoredSlot) {
+        const restoredSlotPaid = Boolean(restoredSlot && isValidShareId(restoredSlot.shareId)
+            && typeof getKeepsakeEntitlement === 'function'
+            && getKeepsakeEntitlement(typeof studioSubscription !== 'undefined' ? studioSubscription : null, restoredSlot.shareId).pro);
+        if (restoredSlot && !restoredSlotPaid) {
             resetEditorStateForAccountSwitch(restoredSlot.state);
             activeShareId = isValidShareId(restoredSlot.shareId) ? restoredSlot.shareId : '';
             if (!activeShareId && typeof generateShareId === 'function') activeShareId = generateShareId();
@@ -86,7 +89,7 @@
         pendingStyleChoice = false;
         closeModeChooser(true);
         try { window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' }); } catch {}
-        showToast(restoredSlot
+        showToast(restoredSlot && !restoredSlotPaid
             ? `${modeLabels[chosen]} keepsake loaded — back at Step 1.`
             : `${modeLabels[chosen]} mode on — fresh keepsake ready from Step 1.`);
     }
