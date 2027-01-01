@@ -22,7 +22,7 @@
     <!-- ===================== POST-LOGIN INTRO ===================== -->
     <div id="introOverlay" class="intro-overlay intro-overlay--page" role="dialog" aria-modal="true" aria-labelledby="introTitle">
         <button type="button" id="introSkipBtn" class="intro-skip">Skip to video →</button>
-        <a href="#introReviews" id="introReviewsJump" class="intro-reviews-jump"><span aria-hidden="true">★</span> Reviews</a>
+        <button type="button" id="introReviewsJump" class="intro-reviews-jump" aria-haspopup="dialog" aria-controls="introReviewsModal"><span aria-hidden="true">★</span> Reviews</button>
 
         <button type="button" id="introPrevBtn" class="intro-arrow intro-arrow--prev" aria-label="Back to previous page" disabled>
             <svg fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
@@ -91,24 +91,6 @@
             </div>
         </div>
     </div>
-
-    <!-- ===================== COMMUNITY REVIEWS ===================== -->
-    <section id="introReviews" class="intro-reviews" aria-labelledby="introReviewsTitle">
-        <div class="intro-reviews-inner">
-            <header class="intro-reviews-head">
-                <span class="intro-kicker">Community</span>
-                <h2 id="introReviewsTitle" class="intro-reviews-title">What people are <em>saying</em></h2>
-                <p class="intro-reviews-sub">Real notes from people who turned their story into a LoveReel keepsake.</p>
-                <div id="introReviewsSummary" class="intro-reviews-summary" hidden></div>
-            </header>
-
-            <div class="intro-reviews-body">
-                <div id="reviewsList" class="reviews-list" aria-live="polite">
-                    <p class="reviews-state" id="reviewsLoading">Loading reviews…</p>
-                </div>
-            </div>
-        </div>
-    </section>
 
     <!-- ===================== REVIEWS POPUP (opens from ★ Reviews) ===================== -->
     <div id="introReviewsModal" class="intro-reviews-modal hidden" role="dialog" aria-modal="true" aria-labelledby="introReviewsModalTitle" aria-hidden="true">
