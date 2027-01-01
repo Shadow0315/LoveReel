@@ -45,7 +45,7 @@ function initStudioApp() {
             try { history.replaceState(null, '', window.location.pathname + window.location.hash); } catch {}
         }
 
-        enterStudioForUser(saved.email, { fromIntro });
+        enterStudioForUser(saved.email, { fromIntro, deferPaidFreeze: wantsPreview });
         if (wantsStepFive && !wantsPreview) {
             const openStepFiveForPackage = () => {
                 state.photoPackage = pkgParam;
@@ -69,14 +69,22 @@ function initStudioApp() {
             updateShareAccessUI();
             refreshStudioSubscription(true).then(() => {
                 updateShareAccessUI();
-                if (isStudioPro() && hasStudioTermsConsent()) {
+                if (isStudioPro()) {
                     activeSharePanel = 'qr';
                     updateShareAccessUI();
                     if (typeof renderQRPassCard === 'function') renderQRPassCard();
-                    if (fromCheckout && typeof openPaidPassModal === 'function') openPaidPassModal({ announce: false });
+                    if (typeof revealUnlockedShare === 'function') {
+                        revealUnlockedShare(
+                            'Payment confirmed — your QR pass and link are ready to download or share.',
+                            fromCheckout
+                                ? 'Payment confirmed — your paid QR pass is saved in My QR passes. Started a fresh keepsake.'
+                                : 'Your paid QR pass is saved in My QR passes — started a fresh keepsake.'
+                        );
+                    }
+                    return;
                 }
                 if (fromCheckout) {
-                    showToast('Payment confirmed — tick “I read and agree” above to open your QR pass and share the link.');
+                    showToast('Payment received — waiting for approval. Your QR pass will open automatically once approved.');
                 }
             }).catch(() => {});
         }
