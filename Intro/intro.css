@@ -498,11 +498,102 @@ body.intro-reviews-inview .intro-overlay--page .intro-reviews-jump {
     gap: 1.4rem;
     align-items: start;
 }
+
+/* Reviews popup (opens from ★ Reviews) */
+.intro-reviews-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: rgba(2, 6, 23, 0.84);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+}
+.intro-reviews-modal.hidden { display: none; }
+.intro-reviews-modal-sheet {
+    width: 100%;
+    max-width: 54rem;
+    max-height: calc(100dvh - 2rem);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 1.25rem;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    background: #0b1224;
+    box-shadow: 0 30px 70px -30px rgba(0, 0, 0, 0.9);
+    color: #e2e8f0;
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+}
+.intro-reviews-modal-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.05rem 1.15rem 0.85rem;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+}
+.intro-reviews-modal-title {
+    font-family: "Playfair Display", Georgia, serif;
+    font-size: 1.35rem;
+    font-weight: 600;
+    line-height: 1.2;
+    color: #ffffff;
+}
+.intro-reviews-modal-title em {
+    font-style: italic;
+    background: linear-gradient(90deg, #fda4af, #fcd34d);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+.intro-reviews-modal-close {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 0.75rem;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    background: rgba(30, 41, 59, 0.6);
+    color: #e2e8f0;
+    font-family: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.intro-reviews-modal-close:hover {
+    background: rgba(244, 63, 94, 0.24);
+    border-color: rgba(253, 164, 175, 0.5);
+    color: #ffffff;
+}
+.intro-reviews-modal-close:focus-visible {
+    outline: 2px solid #fda4af;
+    outline-offset: 2px;
+}
+.intro-reviews-modal-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    padding: 1rem 1.15rem 1.2rem;
+    overflow-y: auto;
+    align-items: start;
+}
 @media (min-width: 900px) {
-    .intro-reviews-body.has-reviewer-form {
+    .intro-reviews-modal-body.has-form {
         grid-template-columns: minmax(0, 21.5rem) minmax(0, 1fr);
-        gap: 1.75rem;
+        gap: 1.25rem;
     }
+}
+body.intro-reviews-modal-open { overflow: hidden; }
+@media (max-width: 520px) {
+    .intro-reviews-modal { padding: 0.65rem; }
+    .intro-reviews-modal-sheet { max-height: calc(100dvh - 1.3rem); }
+    .intro-reviews-modal-head { padding: 0.9rem 0.95rem 0.75rem; }
+    .intro-reviews-modal-body { padding: 0.85rem 0.95rem 1rem; }
 }
 
 /* Review form */
@@ -857,6 +948,7 @@ body.intro-reviews-inview .intro-overlay--page .intro-reviews-jump {
 
 @media (prefers-reduced-motion: reduce) {
     .intro-reviews-jump,
+    .intro-reviews-modal-close,
     .review-star,
     .review-input,
     .review-retry,
