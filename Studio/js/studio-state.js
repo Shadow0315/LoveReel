@@ -434,8 +434,12 @@
 
     function autoSaveUserData() {
         if (!currentUser || isGuestQrView) return;
+        studioDataEpoch += 1;
         try {
-            localStorage.setItem(getUserDataKey(currentUser), JSON.stringify(buildUserDataRecord()));
+            const record = buildUserDataRecord();
+            localStorage.setItem(getUserDataKey(currentUser), JSON.stringify(record));
+            const savedAtMs = Date.parse(record.savedAt || '') || 0;
+            if (savedAtMs) sessionLocalSavedAt = savedAtMs;
             quotaToastShown = false;
         } catch {
             if (!quotaToastShown) {
