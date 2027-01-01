@@ -99,3 +99,4 @@
     let accountHydratePromise = null;
     let accountHydrateModeChosen = false;
     let sessionLocalSavedAt = 0;
+    let studioDataEpoch = 0;
