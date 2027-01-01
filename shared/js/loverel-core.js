@@ -519,6 +519,7 @@ function isKeepsakePro(subscription, keepsakeId) {
 }
 
 const POST_AUTH_REDIRECT_KEY = 'loverel_after_auth_v1';
+const CHECKOUT_RETURN_KEY = 'loverel_checkout_return_v1';
 
 function clearPostAuthRedirect() {
     try { sessionStorage.removeItem(POST_AUTH_REDIRECT_KEY); } catch {}
@@ -538,13 +539,23 @@ function isSafePostAuthRedirect(value) {
     try {
         const resolved = new URL(raw, location.origin);
         if (resolved.origin !== location.origin) return false;
-        return /\/Subscription\/(?:index\.html)?$/i.test(resolved.pathname);
+        return /\/(?:Subscription\/(?:index\.html)?|rewind\.html)$/i.test(resolved.pathname);
     } catch {
         return false;
     }
 }
 
-// Returns the stored Subscription redirect (e.g. after a renewal login) and clears it.
+// Reads the stored redirect without clearing it; the Login page consumes it after the guard peek.
+function peekPostAuthRedirect(fallback = '') {
+    try {
+        const raw = sessionStorage.getItem(POST_AUTH_REDIRECT_KEY) || '';
+        return isSafePostAuthRedirect(raw) ? raw : fallback;
+    } catch {
+        return fallback;
+    }
+}
+
+// Returns the stored Subscription/rewind redirect (e.g. after a renewal login) and clears it.
 function takePostAuthRedirect(fallback = '') {
     let raw = '';
     try {
@@ -552,6 +563,54 @@ function takePostAuthRedirect(fallback = '') {
         sessionStorage.removeItem(POST_AUTH_REDIRECT_KEY);
     } catch {}
     return isSafePostAuthRedirect(raw) ? raw : fallback;
+}
+
+// Same-origin rewind/result URL the buyer returns to after paying from the viewer paywall.
+function isSafeCheckoutReturnTarget(value) {
+    const raw = String(value || '').trim();
+    if (!raw || raw.length > 600) return false;
+    if (!raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\')) return false;
+    try {
+        const resolved = new URL(raw, location.origin);
+        if (resolved.origin !== location.origin) return false;
+        return /\/rewind\.html$/i.test(resolved.pathname);
+    } catch {
+        return false;
+    }
+}
+
+function setCheckoutReturnTarget(target) {
+    try {
+        if (isSafeCheckoutReturnTarget(target)) sessionStorage.setItem(CHECKOUT_RETURN_KEY, String(target));
+        else sessionStorage.removeItem(CHECKOUT_RETURN_KEY);
+    } catch {}
+}
+
+function getCheckoutReturnTarget() {
+    try {
+        const raw = sessionStorage.getItem(CHECKOUT_RETURN_KEY) || '';
+        return isSafeCheckoutReturnTarget(raw) ? raw : '';
+    } catch {
+        return '';
+    }
+}
+
+function clearCheckoutReturnTarget() {
+    try { sessionStorage.removeItem(CHECKOUT_RETURN_KEY); } catch {}
+}
+
+// Rewind/result URL that reopens the embedded subscription form after login.
+function buildRewindPayUrl(keepsakeId, planId = '', renew = false) {
+    const id = String(keepsakeId || '').trim();
+    if (!/^[A-Za-z0-9_-]{4,40}$/.test(id)) return '';
+    const params = new URLSearchParams();
+    params.set('qr', '1');
+    params.set('id', id);
+    params.set('pay', '1');
+    const plan = String(planId || '').trim().toLowerCase();
+    if (plan === 'yearly' || plan === 'lifetime') params.set('plan', plan);
+    if (renew) params.set('renew', '1');
+    return `/rewind.html?${params.toString()}`;
 }
 
 // Uses the cached status when present unless force=true; returns the apiRequest result (or null without cloud session).
