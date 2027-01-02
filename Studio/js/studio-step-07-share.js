@@ -1010,17 +1010,23 @@
         const target = paidPassEntries.get(id);
         if (!target) return;
         if (renewId) {
-            if (typeof requireStudioTermsConsent === 'function' && !requireStudioTermsConsent('renew this keepsake')) {
-                closePaidQrModal();
+            const keepsakeId = target.id;
+            const startRenew = () => {
+                if (typeof openCheckoutModal === 'function') {
+                    openCheckoutModal({ keepsakeId, renew: true });
+                } else if (target.renewUrl) {
+                    window.location.href = target.renewUrl;
+                }
+            };
+            closePaidQrModal();
+            if (typeof hasStudioTermsConsent === 'function' && !hasStudioTermsConsent() && typeof promptStudioTermsConsent === 'function') {
+                promptStudioTermsConsent('renew this keepsake', startRenew);
                 return;
             }
-            closePaidQrModal();
-            if (typeof openCheckoutModal === 'function') {
-                openCheckoutModal({ keepsakeId: target.id, renew: true });
-            } else if (target.renewUrl) {
-                closePaidQrModal();
-                window.location.href = target.renewUrl;
+            if (typeof requireStudioTermsConsent === 'function' && !requireStudioTermsConsent('renew this keepsake')) {
+                return;
             }
+            startRenew();
             return;
         }
         if (downloadId) {
