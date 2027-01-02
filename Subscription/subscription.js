@@ -111,6 +111,7 @@
         manualQrImg: document.getElementById('manualQrImg'),
         manualQrMissing: document.getElementById('manualQrMissing'),
         manualQrOpenLink: document.getElementById('manualQrOpenLink'),
+        manualQrDownloadBtn: document.getElementById('manualQrDownloadBtn'),
         manualAccountName: document.getElementById('manualAccountName'),
         manualAccountHandle: document.getElementById('manualAccountHandle'),
         manualPanelNote: document.getElementById('manualPanelNote'),
@@ -484,6 +485,50 @@
         return '';
     }
 
+    function manualQrFilename(qrUrl) {
+        const match = /\.(png|jpe?g|webp)(?:[?#]|$)/i.exec(String(qrUrl || ''));
+        const ext = match ? match[1].toLowerCase().replace('jpeg', 'jpg') : 'jpg';
+        return `lovereel-qrph.${ext}`;
+    }
+
+    // Saves the QR Ph image to the buyer's device; falls back to opening it in a new tab
+    // when the browser blocks the cross-origin fetch.
+    async function downloadManualQr() {
+        const qrUrl = resolveManualQrUrl(getManualWallet());
+        if (!qrUrl || !el.manualQrDownloadBtn || el.manualQrDownloadBtn.disabled) return;
+        const btn = el.manualQrDownloadBtn;
+        const original = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Preparing…';
+        try {
+            let href = qrUrl;
+            let revoke = false;
+            try {
+                const res = await fetch(qrUrl, { credentials: 'omit' });
+                if (!res.ok) throw new Error('qr_fetch_' + res.status);
+                const blob = await res.blob();
+                if (!blob || !blob.size) throw new Error('qr_empty');
+                href = URL.createObjectURL(blob);
+                revoke = true;
+            } catch {
+                href = qrUrl;
+            }
+            const a = document.createElement('a');
+            a.href = href;
+            a.download = manualQrFilename(qrUrl);
+            if (!revoke) a.target = '_blank';
+            a.rel = 'noopener';
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            if (revoke) setTimeout(() => URL.revokeObjectURL(href), 4000);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = original;
+        }
+    }
+
     function getManualOrder() {
         if (!selectedKeepsakeId || !subscription) return null;
         const map = subscription.manualOrders && typeof subscription.manualOrders === 'object' ? subscription.manualOrders : {};
@@ -811,6 +856,7 @@
                 el.manualQrOpenLink.classList.toggle('hidden', !qrUrl);
                 if (qrUrl) el.manualQrOpenLink.setAttribute('href', qrUrl);
             }
+            if (el.manualQrDownloadBtn) el.manualQrDownloadBtn.classList.toggle('hidden', !qrUrl);
             if (el.manualAccountName) el.manualAccountName.textContent = String(manualWallet.accountName || manualWallet.label || 'QR Ph');
             if (el.manualAccountHandle) el.manualAccountHandle.textContent = String(manualWallet.accountHandle || '');
             if (el.manualPanelNote) el.manualPanelNote.textContent = String(manualWallet.note || '');
@@ -1519,6 +1565,7 @@
         setManualError('');
         render();
     });
+    el.manualQrDownloadBtn?.addEventListener('click', () => { downloadManualQr(); });
     el.manualSubmitBtn?.addEventListener('click', () => { submitManualOrder(); });
     [el.manualSenderName, el.manualWalletRef].forEach((input) => {
         input?.addEventListener('input', () => {
