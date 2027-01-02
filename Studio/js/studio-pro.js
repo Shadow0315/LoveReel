@@ -6,6 +6,7 @@ let studioSubscription = null;
 let studioSubscriptionRequest = null;
 let activeSharePanel = '';
 let studioTermsSessionUser = '';
+let pendingTermsConsentAction = null;
 
 function getStudioEntitlement() {
     return getKeepsakeEntitlement(studioSubscription, activeShareId);
@@ -72,6 +73,12 @@ function requireStudioTermsConsent(actionLabel = 'continue') {
     return false;
 }
 
+// Opens the Terms of Use dialog anywhere in Studio, then runs onAccept once the user agrees.
+function promptStudioTermsConsent(actionLabel = 'continue', onAccept = null) {
+    pendingTermsConsentAction = typeof onAccept === 'function' ? { label: actionLabel, run: onAccept } : null;
+    openShareTermsModal();
+}
+
 function openShareTermsModal() {
     const modal = document.getElementById('shareTermsModal');
     if (!modal) return;
@@ -87,7 +94,9 @@ function openShareTermsModal() {
 
 function closeShareTermsModal() {
     const modal = document.getElementById('shareTermsModal');
-    if (!modal || modal.classList.contains('hidden')) return;
+    if (!modal) return;
+    pendingTermsConsentAction = null;
+    if (modal.classList.contains('hidden')) return;
     modal.classList.add('hidden');
     const opener = document.getElementById('shareTermsOpenLink');
     const gate = document.getElementById('shareTermsGate');
@@ -110,10 +119,15 @@ function acceptShareTerms() {
     studioTermsSessionUser = username;
     clearShareTermsError();
     syncShareTermsCheckbox();
+    const pending = pendingTermsConsentAction;
+    pendingTermsConsentAction = null;
     closeShareTermsModal();
     updateShareAccessUI();
     if (typeof renderQRPassCard === 'function' && isStudioPro() && activeSharePanel === 'qr') renderQRPassCard();
     showToast('Terms of Use accepted — you can now subscribe and share this keepsake.');
+    if (pending && typeof pending.run === 'function') {
+        try { pending.run(); } catch {}
+    }
 }
 
 function handleShareTermsCheckboxChange(event) {
