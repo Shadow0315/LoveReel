@@ -167,6 +167,10 @@
                         </div>
                         <button type="button" id="adminRefreshBtn2" class="admin-btn admin-btn--ghost">Refresh</button>
                     </div>
+                    <div class="admin-list-search">
+                        <label for="adminPendingSearch">Search pending payments</label>
+                        <input id="adminPendingSearch" type="search" placeholder="Search order ref, buyer email, user ID, keepsake ID, sender, reference…" autocomplete="off" spellcheck="false" maxlength="100" aria-label="Search pending payments">
+                    </div>
                     <p id="adminOrdersEmpty" class="admin-empty">No pending payments right now.</p>
                     <div id="adminPendingList" class="admin-orders"></div>
                 </section>
@@ -175,7 +179,7 @@
                     <div class="admin-section-head">
                         <div>
                             <h2>Accounts</h2>
-                            <p>Every LoveReel account — paid and free. Search by email or user ID, filter by status, or delete an account together with its keepsakes.</p>
+                            <p>Every LoveReel account — paid, gift, and free. Paid covers accounts that bought access; Gift covers accounts unlocked only by a gift code. Search by email or user ID, filter by status, or delete an account together with its keepsakes.</p>
                         </div>
                         <span id="adminAccountsSummary" class="admin-pill admin-pill--muted">—</span>
                     </div>
@@ -186,11 +190,11 @@
                         </div>
                         <div id="adminAccountsFilters" class="admin-accounts-filters" role="group" aria-label="Filter accounts by status">
                             <button type="button" class="admin-chip is-active" data-account-filter="all">All <span data-filter-count="all">0</span></button>
-                            <button type="button" class="admin-chip" data-account-filter="paid">Paid <span data-filter-count="paid">0</span></button>
+                            <button type="button" class="admin-chip" data-account-filter="paid" title="Accounts that paid — PayPal, QR Ph, or other paid checkout">Paid <span data-filter-count="paid">0</span></button>
                             <button type="button" class="admin-chip" data-account-filter="free">Free <span data-filter-count="free">0</span></button>
                             <button type="button" class="admin-chip" data-account-filter="active">Active <span data-filter-count="active">0</span></button>
                             <button type="button" class="admin-chip" data-account-filter="expired">Expired <span data-filter-count="expired">0</span></button>
-                            <button type="button" class="admin-chip" data-account-filter="gift">Gift <span data-filter-count="gift">0</span></button>
+                            <button type="button" class="admin-chip" data-account-filter="gift" title="Accounts unlocked only by a gift code (not paid)">Gift <span data-filter-count="gift">0</span></button>
                             <button type="button" class="admin-chip" data-account-filter="removed">Removed <span data-filter-count="removed">0</span></button>
                         </div>
                     </div>
@@ -221,6 +225,10 @@
                             <p>Every keepsake subscription record — active, expired, and manually removed — split into purchased access and gift-code access. Give access, renew, or remove access manually as a backup.</p>
                         </div>
                         <span id="adminSubSummary" class="admin-pill admin-pill--muted">—</span>
+                    </div>
+                    <div class="admin-list-search">
+                        <label for="adminSubSearch">Search subscriptions</label>
+                        <input id="adminSubSearch" type="search" placeholder="Search email, user ID, keepsake ID, title, plan, status, source…" autocomplete="off" spellcheck="false" maxlength="100" aria-label="Search purchased and gift subscriptions">
                     </div>
                     <p id="adminSubError" class="admin-alert admin-alert--error hidden" role="alert"></p>
                     <div class="admin-sub-group" id="adminSubPurchasedGroup">
@@ -304,6 +312,10 @@
                         </div>
                         <p id="adminGiftError" class="admin-alert admin-alert--error hidden" role="alert"></p>
                     </form>
+                    <div class="admin-list-search">
+                        <label for="adminGiftSearch">Search gift codes</label>
+                        <input id="adminGiftSearch" type="search" placeholder="Search gift code, note, used by email, user ID, keepsake ID…" autocomplete="off" spellcheck="false" maxlength="100" aria-label="Search gift codes">
+                    </div>
                     <div class="admin-gift-list-head">
                         <span>Generated codes</span>
                         <span id="adminGiftCount" class="admin-count">0</span>
@@ -372,6 +384,10 @@
                             <h2>History</h2>
                             <p>Recently approved and rejected submissions.</p>
                         </div>
+                    </div>
+                    <div class="admin-list-search">
+                        <label for="adminHistorySearch">Search history</label>
+                        <input id="adminHistorySearch" type="search" placeholder="Search order ref, buyer email, user ID, keepsake ID, sender, reference, status…" autocomplete="off" spellcheck="false" maxlength="100" aria-label="Search payment history">
                     </div>
                     <p id="adminHistoryEmpty" class="admin-empty">No processed payments yet.</p>
                     <div id="adminHistoryList" class="admin-orders"></div>
