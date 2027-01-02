@@ -773,6 +773,26 @@ body.sub-page {
     text-align: center;
 }
 .sub-manual-open.hidden { display: none; }
+.sub-manual-download {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-height: 2.5rem;
+    padding: 0.55rem 0.9rem;
+    border-radius: 9999px;
+    border: 1px solid #fda4af;
+    background: #fff1f2;
+    color: #9f1239;
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease;
+}
+.sub-manual-download:hover { background: #ffe4e6; border-color: #fb7185; }
+.sub-manual-download:disabled { opacity: 0.6; cursor: default; }
+.sub-manual-download.hidden { display: none; }
 .sub-manual-payee {
     display: flex;
     flex-direction: column;
