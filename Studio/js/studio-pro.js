@@ -183,6 +183,9 @@ function buildStudioSubscriptionUrl() {
 function applyStudioSubscription(next) {
     const wasPro = isStudioPro();
     studioSubscription = next || null;
+    if (currentUser && next && next.keepsakes && typeof rememberPaidPassSnapshots === 'function') {
+        rememberPaidPassSnapshots(currentUser, next.keepsakes);
+    }
     const nowPro = isStudioPro();
     if (wasPro === nowPro) return;
     updateShareAccessUI();
@@ -299,7 +302,7 @@ function updateShareAccessUI() {
         let badgeText = 'Free result · Watermark on';
         if (lifetime) badgeText = 'Lifetime · Watermark off';
         else if (pro) badgeText = `${planLabel} plan · Ends ${expiryLabel}`;
-        else if (expired) badgeText = `Expired ${expiryLabel} · Watermark on`;
+        else if (expired) badgeText = expiryLabel ? `Expired ${expiryLabel} · Watermark on` : `${planLabel} expired · Watermark on`;
         badge.textContent = badgeText;
         badge.classList.toggle('share-plan-badge--pro', pro);
         badge.classList.toggle('share-plan-badge--free', !pro);
@@ -318,7 +321,7 @@ function updateShareAccessUI() {
     }
     if (lockedText) {
         lockedText.innerHTML = expired
-            ? `This keepsake's <strong>${planLabel}</strong> plan ended on <strong>${expiryLabel}</strong>. The preview and shared result carry the LoveReel watermark again, and the QR code and link stay locked here until you renew.`
+            ? `This keepsake's <strong>${planLabel}</strong> plan ${expiryLabel ? `ended on <strong>${expiryLabel}</strong>` : 'has expired'}. The preview and shared result carry the LoveReel watermark again, and the QR code and link stay locked here until you renew.`
             : `This keepsake is on the <strong>Free result</strong> plan: the preview and shared result carry a LoveReel watermark, and the QR code and share link stay locked.`;
     }
     if (lockedText2) {
@@ -337,7 +340,7 @@ function updateShareAccessUI() {
                 ? `This keepsake is unlocked <strong>forever</strong> — no watermark, and its QR pass and link never expire.`
                 : `This keepsake is unlocked until <strong>${expiryLabel}</strong> (${planLabel} plan) — no watermark while it is active.`)
             : (expired
-                ? `This keepsake's <strong>${planLabel}</strong> plan ended on <strong>${expiryLabel}</strong>. The preview carries the LoveReel watermark again and the QR pass stays locked until you renew.`
+                ? `This keepsake's <strong>${planLabel}</strong> plan ${expiryLabel ? `ended on <strong>${expiryLabel}</strong>` : 'has expired'}. The preview carries the LoveReel watermark again and the QR pass stays locked until you renew.`
                 : `This keepsake is on the <strong>Free result</strong> plan: the preview and shared result carry a LoveReel watermark, and the QR pass stays locked.`);
     }
     if (actionText2) {
