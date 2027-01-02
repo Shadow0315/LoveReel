@@ -592,6 +592,12 @@ body.admin-body {
     color: var(--admin-warn);
 }
 
+.admin-pill--paid {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+    color: #1d4ed8;
+}
+
 .admin-alert {
     margin: 12px 0 0;
     padding: 10px 13px;
@@ -1319,6 +1325,11 @@ body.admin-body {
     max-width: 480px;
 }
 
+.admin-list-search {
+    max-width: 480px;
+    margin-bottom: 14px;
+}
+
 .admin-body .admin-accounts-search input {
     padding-left: 14px;
 }
@@ -1565,11 +1576,13 @@ body.admin-body {
         font-size: 12.5px;
     }
 
-    .admin-accounts-search {
+    .admin-accounts-search,
+    .admin-list-search {
         max-width: none;
     }
 
-    .admin-body .admin-accounts-search input {
+    .admin-body .admin-accounts-search input,
+    .admin-body .admin-list-search input {
         min-height: 44px;
         font-size: 15px;
     }
