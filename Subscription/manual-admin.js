@@ -14,7 +14,7 @@
         accounts: {
             eyebrow: 'Workspace',
             title: 'Accounts',
-            desc: 'Every LoveReel account — paid and free. Search, filter, or delete an account together with its keepsakes.',
+            desc: 'Every LoveReel account — paid, gift, and free. Paid covers accounts that bought access; Gift covers accounts unlocked only by a gift code. Search, filter, or delete an account together with its keepsakes.',
             stats: false
         },
         subscriptions: {
@@ -95,9 +95,11 @@
         pricingSaved: document.getElementById('adminPricingSaved'),
         pendingCount: document.getElementById('adminPendingCount'),
         pendingList: document.getElementById('adminPendingList'),
+        pendingSearch: document.getElementById('adminPendingSearch'),
         ordersEmpty: document.getElementById('adminOrdersEmpty'),
         historyList: document.getElementById('adminHistoryList'),
         historyEmpty: document.getElementById('adminHistoryEmpty'),
+        historySearch: document.getElementById('adminHistorySearch'),
         refreshBtn2: document.getElementById('adminRefreshBtn2'),
         giftForm: document.getElementById('adminGiftForm'),
         giftPlan: document.getElementById('adminGiftPlan'),
@@ -112,8 +114,10 @@
         giftList: document.getElementById('adminGiftList'),
         giftCount: document.getElementById('adminGiftCount'),
         giftSummary: document.getElementById('adminGiftSummary'),
+        giftSearch: document.getElementById('adminGiftSearch'),
         subSummary: document.getElementById('adminSubSummary'),
         subError: document.getElementById('adminSubError'),
+        subSearch: document.getElementById('adminSubSearch'),
         subPurchasedEmpty: document.getElementById('adminSubPurchasedEmpty'),
         subPurchasedWrap: document.getElementById('adminSubPurchasedWrap'),
         subPurchasedList: document.getElementById('adminSubPurchasedList'),
@@ -149,6 +153,10 @@
     let giftGenerated = null;
     let giftBusy = false;
     let subBusy = false;
+    let pendingQuery = '';
+    let historyQuery = '';
+    let giftQuery = '';
+    let subQuery = '';
     let accounts = [];
     let accountCounts = null;
     let accountsTruncated = false;
@@ -201,6 +209,16 @@
         const label = PLAN_LABELS[order && order.plan] || String((order && order.plan) || 'Plan');
         if (order && (order.isLifetime || order.plan === 'lifetime')) return `${label} · never expires`;
         return `${label} · ${Number((order && order.days) || 0)} days`;
+    }
+
+    function normalizeSearchQuery(value) {
+        return String(value || '').trim().toLowerCase();
+    }
+
+    function filterBySearch(list, query, getText) {
+        const q = normalizeSearchQuery(query);
+        if (!q) return list;
+        return list.filter((item) => String(getText(item) || '').toLowerCase().includes(q));
     }
 
     function getDefaultQrStaticUrl() {
@@ -397,16 +415,41 @@
             + `</article>`;
     }
 
+    function orderSearchText(order) {
+        if (!order) return '';
+        return [
+            order.orderRef,
+            order.status,
+            order.email,
+            order.userId,
+            order.keepsakeId,
+            order.plan,
+            formatPlan(order),
+            order.senderName,
+            order.walletRef,
+            order.adminNote,
+            formatPhp(order.amount)
+        ].join(' ');
+    }
+
     function renderOrders() {
-        const pending = orders.filter((o) => o && o.status === 'pending');
-        const history = orders.filter((o) => o && o.status !== 'pending').slice(0, 40);
-        if (el.pendingCount) el.pendingCount.textContent = String(pending.length);
-        if (el.statPending) el.statPending.textContent = String(pending.length);
+        const pendingAll = orders.filter((o) => o && o.status === 'pending');
+        const historyAll = orders.filter((o) => o && o.status !== 'pending').slice(0, 40);
+        const pending = filterBySearch(pendingAll, pendingQuery, orderSearchText);
+        const history = filterBySearch(historyAll, historyQuery, orderSearchText);
+        if (el.pendingCount) el.pendingCount.textContent = pendingQuery ? `${pending.length} of ${pendingAll.length}` : String(pendingAll.length);
+        if (el.statPending) el.statPending.textContent = String(pendingAll.length);
         if (el.pendingList) el.pendingList.innerHTML = pending.map((o) => renderOrderCard(o, true)).join('');
-        if (el.ordersEmpty) el.ordersEmpty.classList.toggle('hidden', pending.length > 0);
+        if (el.ordersEmpty) {
+            el.ordersEmpty.classList.toggle('hidden', pending.length > 0);
+            el.ordersEmpty.textContent = !pending.length && pendingQuery ? `No pending payments match “${pendingQuery}”.` : 'No pending payments right now.';
+        }
         if (el.pendingList) el.pendingList.classList.toggle('hidden', pending.length === 0);
         if (el.historyList) el.historyList.innerHTML = history.map((o) => renderOrderCard(o, false)).join('');
-        if (el.historyEmpty) el.historyEmpty.classList.toggle('hidden', history.length > 0);
+        if (el.historyEmpty) {
+            el.historyEmpty.classList.toggle('hidden', history.length > 0);
+            el.historyEmpty.textContent = !history.length && historyQuery ? `No processed payments match “${historyQuery}”.` : 'No processed payments yet.';
+        }
         if (el.historyList) el.historyList.classList.toggle('hidden', history.length === 0);
     }
 
@@ -486,11 +529,28 @@
             + `</article>`;
     }
 
+    function giftSearchText(g) {
+        if (!g) return '';
+        return [
+            g.code,
+            g.status,
+            g.plan,
+            g.duration,
+            g.label,
+            formatGiftPlan(g),
+            g.note,
+            g.usedByEmail,
+            g.usedByUserId,
+            g.usedKeepsakeId
+        ].join(' ');
+    }
+
     function renderGiftCodes() {
         const unused = giftCodes.filter((g) => g && g.status === 'unused').length;
         const used = giftCodes.filter((g) => g && g.status === 'used').length;
         const revoked = giftCodes.filter((g) => g && g.status === 'revoked').length;
-        if (el.giftCount) el.giftCount.textContent = String(giftCodes.length);
+        const visible = filterBySearch(giftCodes, giftQuery, giftSearchText);
+        if (el.giftCount) el.giftCount.textContent = giftQuery ? `${visible.length} of ${giftCodes.length}` : String(giftCodes.length);
         if (el.statGifts) el.statGifts.textContent = String(unused);
         if (el.giftSummary) {
             el.giftSummary.classList.remove('admin-pill--muted', 'admin-pill--pending', 'admin-pill--ok');
@@ -502,9 +562,12 @@
                 el.giftSummary.textContent = `${unused} unused · ${used} used${revoked ? ` · ${revoked} revoked` : ''}`;
             }
         }
-        if (el.giftList) el.giftList.innerHTML = giftCodes.map(renderGiftCodeCard).join('');
-        if (el.giftEmpty) el.giftEmpty.classList.toggle('hidden', giftCodes.length > 0);
-        if (el.giftList) el.giftList.classList.toggle('hidden', giftCodes.length === 0);
+        if (el.giftList) el.giftList.innerHTML = visible.map(renderGiftCodeCard).join('');
+        if (el.giftEmpty) {
+            el.giftEmpty.classList.toggle('hidden', visible.length > 0);
+            el.giftEmpty.textContent = !visible.length && giftQuery ? `No gift codes match “${giftQuery}”.` : 'No gift codes generated yet.';
+        }
+        if (el.giftList) el.giftList.classList.toggle('hidden', visible.length === 0);
     }
 
     async function loadGiftCodes({ silent = false } = {}) {
@@ -591,19 +654,42 @@
         return String((sub && sub.provider) || '').toLowerCase() === 'gift';
     }
 
-    function renderSubscriptionGroup(list, listEl, emptyEl, wrapEl, countEl) {
-        if (countEl) countEl.textContent = String(list.length);
+    function subSearchText(sub) {
+        if (!sub) return '';
+        return [
+            sub.keepsakeId,
+            sub.title,
+            sub.email,
+            sub.userId,
+            sub.plan,
+            sub.planLabel,
+            formatSubPlan(sub),
+            sub.state,
+            sub.provider,
+            sub.ref
+        ].join(' ');
+    }
+
+    function renderSubscriptionGroup(list, listEl, emptyEl, wrapEl, countEl, opts = {}) {
+        const query = normalizeSearchQuery(opts.query);
+        const total = Number.isFinite(opts.total) ? opts.total : list.length;
+        if (countEl) countEl.textContent = query ? `${list.length} of ${total}` : String(total);
         if (listEl) listEl.innerHTML = list.map(renderSubscriptionRow).join('');
-        if (emptyEl) emptyEl.classList.toggle('hidden', list.length > 0);
+        if (emptyEl) {
+            emptyEl.textContent = query && !list.length ? `No subscriptions match “${query}”.` : (opts.emptyText || '');
+            emptyEl.classList.toggle('hidden', list.length > 0);
+        }
         if (wrapEl) wrapEl.classList.toggle('hidden', list.length === 0);
     }
 
     function renderSubscriptions() {
-        const purchased = subscriptions.filter((s) => s && !isGiftSubscription(s));
-        const gifts = subscriptions.filter((s) => s && isGiftSubscription(s));
+        const purchasedAll = subscriptions.filter((s) => s && !isGiftSubscription(s));
+        const giftsAll = subscriptions.filter((s) => s && isGiftSubscription(s));
+        const purchased = filterBySearch(purchasedAll, subQuery, subSearchText);
+        const gifts = filterBySearch(giftsAll, subQuery, subSearchText);
         const active = subscriptions.filter((s) => s && s.state === 'active').length;
-        const activePurchased = purchased.filter((s) => s.state === 'active').length;
-        const activeGifts = gifts.filter((s) => s.state === 'active').length;
+        const activePurchased = purchasedAll.filter((s) => s.state === 'active').length;
+        const activeGifts = giftsAll.filter((s) => s.state === 'active').length;
         const expired = subscriptions.filter((s) => s && s.state === 'expired').length;
         const removed = subscriptions.filter((s) => s && s.state === 'removed').length;
         if (el.statSubsPurchased) el.statSubsPurchased.textContent = String(activePurchased);
@@ -618,8 +704,16 @@
                 el.subSummary.textContent = `${active} active · ${expired} expired${removed ? ` · ${removed} removed` : ''}`;
             }
         }
-        renderSubscriptionGroup(purchased, el.subPurchasedList, el.subPurchasedEmpty, el.subPurchasedWrap, el.subPurchasedCount);
-        renderSubscriptionGroup(gifts, el.subGiftList, el.subGiftEmpty, el.subGiftWrap, el.subGiftCount);
+        renderSubscriptionGroup(purchased, el.subPurchasedList, el.subPurchasedEmpty, el.subPurchasedWrap, el.subPurchasedCount, {
+            total: purchasedAll.length,
+            query: subQuery,
+            emptyText: 'No purchased subscriptions yet.'
+        });
+        renderSubscriptionGroup(gifts, el.subGiftList, el.subGiftEmpty, el.subGiftWrap, el.subGiftCount, {
+            total: giftsAll.length,
+            query: subQuery,
+            emptyText: 'No gift code subscriptions yet.'
+        });
     }
 
     async function loadSubscriptions({ silent = false } = {}) {
@@ -676,7 +770,8 @@
         else if (status === 'expired') pills.push('<span class="admin-pill admin-pill--bad">Expired</span>');
         else if (status === 'removed') pills.push('<span class="admin-pill admin-pill--bad">Removed</span>');
         else pills.push('<span class="admin-pill admin-pill--muted">Free</span>');
-        if (account.gift) pills.push('<span class="admin-pill admin-pill--pending">Gift</span>');
+        if (account.paid) pills.push('<span class="admin-pill admin-pill--paid" title="Access from a completed payment">Paid</span>');
+        if (account.giftAccess || account.gift) pills.push('<span class="admin-pill admin-pill--pending" title="Access from a redeemed gift code">Gift</span>');
         let untilText = '—';
         if (status === 'active') untilText = account.lifetime ? 'Never expires' : formatDateTime(account.until);
         else if (status === 'expired') untilText = `Ended ${formatDateTime(account.until)}`;
@@ -1000,6 +1095,14 @@
         giftCodes = [];
         subscriptions = [];
         subBusy = false;
+        pendingQuery = '';
+        historyQuery = '';
+        giftQuery = '';
+        subQuery = '';
+        if (el.pendingSearch) el.pendingSearch.value = '';
+        if (el.historySearch) el.historySearch.value = '';
+        if (el.giftSearch) el.giftSearch.value = '';
+        if (el.subSearch) el.subSearch.value = '';
         accounts = [];
         accountCounts = null;
         accountsTruncated = false;
@@ -1581,6 +1684,26 @@
         if (accountDeleteBtn) {
             deleteAccount(accountDeleteBtn.getAttribute('data-account-delete'), accountDeleteBtn);
         }
+    });
+
+    el.pendingSearch?.addEventListener('input', () => {
+        pendingQuery = String(el.pendingSearch.value || '').trim();
+        renderOrders();
+    });
+
+    el.historySearch?.addEventListener('input', () => {
+        historyQuery = String(el.historySearch.value || '').trim();
+        renderOrders();
+    });
+
+    el.giftSearch?.addEventListener('input', () => {
+        giftQuery = String(el.giftSearch.value || '').trim();
+        renderGiftCodes();
+    });
+
+    el.subSearch?.addEventListener('input', () => {
+        subQuery = String(el.subSearch.value || '').trim();
+        renderSubscriptions();
     });
 
     el.accountsSearch?.addEventListener('input', () => {
