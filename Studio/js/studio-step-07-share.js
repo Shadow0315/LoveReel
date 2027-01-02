@@ -759,8 +759,10 @@
         }
     }
 
-    function describePaidPass(id, payload) {
-        const ent = getKeepsakeEntitlement(studioSubscription, id);
+    function describePaidPass(id, payload, entOverride) {
+        const ent = entOverride && typeof entOverride === 'object'
+            ? entOverride
+            : getKeepsakeEntitlement(studioSubscription, id);
         const mode = payload && payload.md === 'g' ? 'group' : (payload && payload.md === 'f' ? 'friend' : 'couple');
         const payloadTitle = payload ? String(payload.md === 'g' ? (payload.gn || payload.n || '') : (payload.n || '')).trim() : '';
         let title = payloadTitle;
@@ -778,7 +780,10 @@
             badge = `${ent.label || 'Active'} · until ${formatKeepsakeExpiryDate(ent.until)}`;
             badgeClass = 'is-active';
         } else if (ent.expired) {
-            badge = `${ent.label || 'Plan'} · expired ${formatKeepsakeExpiryDate(ent.until)}`;
+            const expiryText = formatKeepsakeExpiryDate(ent.until);
+            badge = expiryText
+                ? `${ent.label || 'Plan'} · expired ${expiryText}`
+                : `${ent.label || 'Subscription'} · expired`;
             badgeClass = 'is-expired';
         }
         return {
@@ -827,6 +832,37 @@
         } catch {}
     }
 
+    function resolvePaidPassEntitlement(id, serverMap, snapshots) {
+        if (serverMap && Object.prototype.hasOwnProperty.call(serverMap, id) && serverMap[id] && typeof serverMap[id] === 'object') {
+            return getKeepsakeEntitlement(studioSubscription, id);
+        }
+        const snap = snapshots && snapshots[id] && typeof snapshots[id] === 'object' ? snapshots[id] : null;
+        if (!snap) return null;
+        const synthetic = {
+            keepsakes: {
+                [id]: {
+                    plan: snap.plan || null,
+                    duration: snap.duration || snap.plan || null,
+                    until: Number(snap.until || 0),
+                    lifetime: Boolean(snap.lifetime)
+                }
+            }
+        };
+        const computed = getKeepsakeEntitlement(synthetic, id);
+        const ended = Boolean(snap.ended) || computed.lifetime || computed.active;
+        return {
+            ...computed,
+            pro: false,
+            active: false,
+            expired: true,
+            lifetime: false,
+            state: 'expired',
+            removed: ended,
+            until: ended ? 0 : computed.until,
+            label: (ended || computed.lifetime) ? 'Subscription' : (computed.label && computed.label !== 'Free' ? computed.label : 'Subscription')
+        };
+    }
+
     async function renderPaidQrList() {
         const body = document.getElementById('paidQrListBody');
         if (!body) return;
@@ -836,30 +872,45 @@
         const map = studioSubscription && studioSubscription.keepsakes && typeof studioSubscription.keepsakes === 'object'
             ? studioSubscription.keepsakes
             : {};
-        const ids = Object.keys(map).filter((id) => isValidShareId(id));
-        ids.sort((a, b) => {
-            const ea = getKeepsakeEntitlement(studioSubscription, a);
-            const eb = getKeepsakeEntitlement(studioSubscription, b);
+        if (currentUser && typeof rememberPaidPassSnapshots === 'function') {
+            rememberPaidPassSnapshots(currentUser, map);
+        }
+        const snapshots = currentUser && typeof readPaidPassSnapshots === 'function'
+            ? readPaidPassSnapshots(currentUser)
+            : {};
+        const idSet = new Set();
+        Object.keys(map).forEach((id) => { if (isValidShareId(id)) idSet.add(id); });
+        Object.keys(snapshots).forEach((id) => { if (isValidShareId(id)) idSet.add(id); });
+        const entries = [];
+        idSet.forEach((id) => {
+            const ent = resolvePaidPassEntitlement(id, map, snapshots);
+            if (ent) entries.push({ id, ent });
+        });
+        entries.sort((a, b) => {
+            const ea = a.ent;
+            const eb = b.ent;
             if (ea.lifetime !== eb.lifetime) return ea.lifetime ? -1 : 1;
+            const activeDiff = Number(Boolean(eb.active)) - Number(Boolean(ea.active));
+            if (activeDiff !== 0) return activeDiff;
             const ua = Number(ea.until || 0);
             const ub = Number(eb.until || 0);
             if (ua !== ub) return ub - ua;
-            return a === activeShareId ? -1 : (b === activeShareId ? 1 : a.localeCompare(b));
+            return a.id === activeShareId ? -1 : (b.id === activeShareId ? 1 : a.id.localeCompare(b.id));
         });
         if (seq !== paidListRenderSeq) return;
-        if (!ids.length) {
+        if (!entries.length) {
             paidPassEntries.clear();
             body.innerHTML = '<p class="share-paid-empty">No paid keepsakes yet. Unlock a keepsake and its QR code &amp; link are saved here automatically.</p>';
             return;
         }
         const libReady = await loadQrCodeLib();
         if (seq !== paidListRenderSeq) return;
-        const payloads = await Promise.all(ids.map((id) => fetchPaidKeepsakePayload(id).catch(() => null)));
+        const payloads = await Promise.all(entries.map((entry) => fetchPaidKeepsakePayload(entry.id).catch(() => null)));
         if (seq !== paidListRenderSeq) return;
         paidPassEntries.clear();
-        const targets = ids.map((id, idx) => {
-            const target = describePaidPass(id, payloads[idx]);
-            paidPassEntries.set(id, target);
+        const targets = entries.map((entry, idx) => {
+            const target = describePaidPass(entry.id, payloads[idx], entry.ent);
+            paidPassEntries.set(entry.id, target);
             return target;
         });
         body.innerHTML = targets.map((t) => `
@@ -963,6 +1014,7 @@
                 closePaidQrModal();
                 return;
             }
+            closePaidQrModal();
             if (typeof openCheckoutModal === 'function') {
                 openCheckoutModal({ keepsakeId: target.id, renew: true });
             } else if (target.renewUrl) {
