@@ -477,8 +477,26 @@ function getKeepsakeEntitlement(subscription, keepsakeId) {
     if (!map || !Object.prototype.hasOwnProperty.call(map, id)) return empty;
     const entry = map[id];
     if (!entry || typeof entry !== 'object') return empty;
-    const plan = entry.plan ? String(entry.plan) : null;
-    const duration = entry.duration ? String(entry.duration) : plan;
+    const rawPlan = entry.plan ? String(entry.plan).trim().toLowerCase() : '';
+    const rawDuration = entry.duration ? String(entry.duration).trim().toLowerCase() : '';
+    const removed = Boolean(entry.removed) || rawPlan === 'removed' || rawDuration === 'removed';
+    const plan = rawPlan && rawPlan !== 'removed' ? String(entry.plan) : null;
+    const duration = rawDuration && rawDuration !== 'removed' ? String(entry.duration) : plan;
+    if (removed) {
+        return {
+            id,
+            pro: false,
+            active: false,
+            expired: true,
+            lifetime: false,
+            until: 0,
+            plan,
+            duration,
+            state: 'expired',
+            removed: true,
+            label: getKeepsakePlanLabel(plan || duration) || 'Subscription'
+        };
+    }
     const lifetime = Boolean(entry.lifetime)
         || Number(entry.isLifetime ?? entry.is_lifetime ?? 0) === 1
         || plan === 'lifetime'
@@ -611,6 +629,57 @@ function buildRewindPayUrl(keepsakeId, planId = '', renew = false) {
     if (plan === 'yearly' || plan === 'lifetime') params.set('plan', plan);
     if (renew) params.set('renew', '1');
     return `/rewind.html?${params.toString()}`;
+}
+
+const PAID_PASSES_PREFIX = 'loverel_paid_passes_v1_';
+
+function getPaidPassesStorageKey(username) {
+    return `${PAID_PASSES_PREFIX}${String(username || '').trim().toLowerCase()}`;
+}
+
+function readPaidPassSnapshots(username) {
+    if (!username) return {};
+    try {
+        const raw = localStorage.getItem(getPaidPassesStorageKey(username));
+        const parsed = raw ? JSON.parse(raw) : null;
+        return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    } catch {
+        return {};
+    }
+}
+
+// Remembers paid keepsakes so expired/ended passes stay in My QR passes even when the server list omits them.
+function rememberPaidPassSnapshots(username, keepsakes) {
+    if (!username || !keepsakes || typeof keepsakes !== 'object') return;
+    const existing = readPaidPassSnapshots(username);
+    let changed = false;
+    Object.keys(keepsakes).forEach((id) => {
+        if (!/^[A-Za-z0-9_-]{4,40}$/.test(id)) return;
+        const entry = keepsakes[id];
+        if (!entry || typeof entry !== 'object') return;
+        const prev = existing[id] && typeof existing[id] === 'object' ? existing[id] : null;
+        const rawPlan = entry.plan ? String(entry.plan).trim().toLowerCase() : '';
+        const rawDuration = entry.duration ? String(entry.duration).trim().toLowerCase() : '';
+        const removed = Boolean(entry.removed) || rawPlan === 'removed' || rawDuration === 'removed';
+        const lifetime = Boolean(entry.lifetime)
+            || Number(entry.isLifetime ?? entry.is_lifetime ?? 0) === 1
+            || rawPlan === 'lifetime'
+            || rawDuration === 'lifetime';
+        const next = {
+            id,
+            plan: !removed && rawPlan ? String(entry.plan) : ((prev && prev.plan) || null),
+            duration: !removed && rawDuration ? String(entry.duration) : ((prev && prev.duration) || (!removed && rawPlan ? String(entry.plan) : null)),
+            lifetime: !removed && lifetime,
+            until: !removed && !lifetime ? Number(entry.until || (prev && prev.until) || 0) : Number((prev && prev.until) || 0),
+            ended: removed,
+            savedAt: (prev && prev.savedAt) || Date.now()
+        };
+        if (prev && JSON.stringify(prev) === JSON.stringify(next)) return;
+        existing[id] = next;
+        changed = true;
+    });
+    if (!changed) return;
+    try { localStorage.setItem(getPaidPassesStorageKey(username), JSON.stringify(existing)); } catch {}
 }
 
 // Uses the cached status when present unless force=true; returns the apiRequest result (or null without cloud session).
